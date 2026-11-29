@@ -115,11 +115,11 @@ fn main() {
         // build, where the default would be the crate's lower-case name.
         winresource::WindowsResource::new()
             .set_icon(icon)
-            .set("ProductName", "Concat")
-            .set("FileDescription", "Concat")
+            .set("ProductName", "JEIL Cut")
+            .set("FileDescription", "JEIL Cut (based on Concat)")
             .set(
                 "LegalCopyright",
-                "Copyright 2026 Jareer Abdullah, AGPL-3.0-or-later",
+                "Copyright 2026 Jareer Abdullah; changes 2026 JEIL Video Vision. AGPL-3.0-or-later",
             )
             .compile()
             .expect("could not embed the Windows icon");

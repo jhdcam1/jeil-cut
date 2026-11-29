@@ -95,11 +95,11 @@ pub fn shown<'a>(
 }
 
 /// The official site, which the guides and the developer docs are pages of.
-const SITE: &str = "https://concat.standalones.org";
+const SITE: &str = "https://jmv.kr/software/jeil-cut";
 /// Concat's home on the web: its library and its forum.
-const HOME: &str = "https://concatapp.com/";
+const HOME: &str = "https://jmv.kr/software/jeil-cut/";
 /// The repository: the code, the issues, the releases.
-pub const REPOSITORY: &str = "https://github.com/jub0t/Concat";
+pub const REPOSITORY: &str = "https://github.com/jhdcam1/jeil-cut";
 
 /// Where each of the launch screen's links goes, by the name the screen
 /// sends. One table, so a moved page is one line here. Every address is a
@@ -108,13 +108,13 @@ pub const REPOSITORY: &str = "https://github.com/jub0t/Concat";
 /// "shortcuts" is not here: it opens Settings, not a page.
 pub fn link(name: &str) -> Option<String> {
     Some(match name {
-        "guides" => format!("{SITE}/guides/"),
-        "report" => format!("{SITE}/guides/report-a-problem/"),
+        "guides" => format!("{SITE}/"),
+        "report" => "https://jmv.kr/software/jeil-cut/#feedback".to_owned(),
         "github" => REPOSITORY.to_owned(),
         // The gradient card: Concat's home on the web.
         "website" => HOME.to_owned(),
         // The invite the README carries.
-        "discord" => "https://discord.gg/DVuPfpXfqP".to_owned(),
+        "discord" => "mailto:support@jmv.kr".to_owned(),
         // The notes for the release this build is, under the tag the
         // release workflow pushes.
         "release-notes" => format!("{REPOSITORY}/releases/tag/v{}", env!("CARGO_PKG_VERSION")),

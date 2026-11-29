@@ -1,3 +1,13 @@
+# JEIL Cut
+
+JEIL Cut is a modified version (fork) of Concat by Jareer Abdullah (https://github.com/jub0t/Concat), made by JEIL Video Vision with Korean as the default language and its own name and icon. It is not an official Concat build; "Concat" is the original author's trademark.
+
+- License: GNU AGPL-3.0-or-later (see LICENSE). The complete modified source is in this repository.
+- Copyright 2026 Jareer Abdullah; changes 2026 JEIL Video Vision.
+- Contact: support@jmv.kr / https://jmv.kr/software/jeil-cut/
+
+---
+
 <p align="center">
   <img src="https://cdn.jsdelivr.net/gh/jub0t/Concat@main/assets/concat-mark-dark.png" alt="Concat" width="100" />
 </p>

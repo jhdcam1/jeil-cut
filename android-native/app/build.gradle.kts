@@ -33,7 +33,7 @@ android {
 
     defaultConfig {
         // The shipping app's id: this replaces the Slint app on the phone.
-        applicationId = "app.concat.editor"
+        applicationId = "kr.jmv.jeilcut"
         minSdk = 26
         targetSdk = 35
         versionCode = concatVersionCode

@@ -24,7 +24,7 @@
 
     <application
         android:name=".ConcatApplication"
-        android:label="Concat"
+        android:label="제일 컷"
         android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
