@@ -44,7 +44,10 @@ tapt "박자 찾기" 1
 for i in $(seq 1 60); do dump /tmp/t.xml; grep -q "BPM" /tmp/t.xml && break; sleep 2; done
 shot 24-beats 2
 tapt "자르기 (" 4; shot 25-cut 3
-A shell input keyevent KEYCODE_BACK; sleep 3`ntool "AI 편집"; shot 40-ai 4
+A shell input keyevent KEYCODE_BACK; sleep 3`nA logcat -c
+tool "AI 편집"; shot 40-ai 4
+A logcat -d > $O/ai-full-log.txt
+A exec-out uiautomator dump /dev/tty > $O/ai-dump.txt 2>&1 || true
 tapt "음악 마디마다" 2
 for i in $(seq 1 60); do dump /tmp/t.xml; grep -q "AI가 작업 중" /tmp/t.xml || break; sleep 2; done
 shot 41-ai-done 3
