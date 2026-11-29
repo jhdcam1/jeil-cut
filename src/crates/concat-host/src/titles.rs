@@ -72,6 +72,9 @@ struct Art {
     /// margin either side where the title's ink runs past the frame's
     /// edges. See `concat_text::Rendered::overscan`.
     canvas: (u32, u32),
+    /// The frame height it was painted for: the timeline's, or a whole
+    /// multiple of it for a title painted bigger (see `supersample`).
+    painted_h: u32,
     /// The title's per-word reveal order, baked once here rather than on
     /// every clip build - see `concat_core::RevealMap`.
     reveal: Arc<RevealMap>,
@@ -306,7 +309,7 @@ impl Titles {
             keys_of(project, width, height)
                 .into_iter()
                 .flatten()
-                .filter(|(key, _)| seen.insert(*key) && !live.has(*key))
+                .filter(|(key, _, _)| seen.insert(*key) && !live.has(*key))
                 .count()
         };
         if missing <= most {
@@ -322,11 +325,13 @@ impl Titles {
         let keys = keys_of(project, width, height);
         self.paint_ahead(project, width, height, true, &keys, &|| false);
         // One alone is left to the pass by paint_ahead; paint it here.
-        for (key, painting) in keys.into_iter().flatten() {
+        for (key, painting, times) in keys.into_iter().flatten() {
             if !self.live.lock().unwrap_or_else(|e| e.into_inner()).has(key) {
                 let mut fonts = self.fonts.lock().unwrap_or_else(|e| e.into_inner());
                 let fonts = self.fonts_for(project, &mut fonts);
-                if let Err(error) = self.paint_live(fonts, key, painting, width, height) {
+                if let Err(error) =
+                    self.paint_live(fonts, key, painting, width * times, height * times)
+                {
                     log::warn!("title: {error}");
                 }
             }
@@ -365,7 +370,7 @@ impl Titles {
                 index,
                 visible,
             } = placed;
-            let Some((key, painting)) = key else {
+            let Some((key, painting, times)) = key else {
                 continue;
             };
             if stopped() {
@@ -388,7 +393,10 @@ impl Titles {
                         None => continue,
                     }
                 }
-            } else if self.kept_painting(key, width, height).is_none() {
+            } else if self
+                .kept_painting(key, width * times, height * times)
+                .is_none()
+            {
                 complete = false;
                 continue;
             } else {
@@ -401,10 +409,10 @@ impl Titles {
                     .insert(id, key);
             }
             let painted = if live {
-                self.painted_live(project, key, painting, width, height)
+                self.painted_live(project, key, painting, width * times, height * times)
                     .map(|(path, art, held)| (path, art, Some(held)))
             } else {
-                self.painted(project, key, painting, width, height)
+                self.painted(project, key, painting, width * times, height * times)
                     .map(|(path, art)| (path, art, None))
             };
             let base = picture_base(clip, index);
@@ -414,6 +422,12 @@ impl Titles {
                     log::warn!("title {id}: {error}");
                     continue;
                 }
+            };
+            // Painted bigger than the frame: drawn back down by as much.
+            let shrink = (art.painted_h / height.max(1)).max(1);
+            let base = ExportClip {
+                scale: base.scale / f64::from(shrink),
+                ..base
             };
             out.push(TitleClip {
                 clip_id: id,
@@ -490,8 +504,8 @@ impl Titles {
                     },
                     ..ExportClip::blank(ClipKind::Image, base.start, base.duration, index)
                 },
-                block: art.block,
-                offset: art.offset,
+                block: (art.block.0 / shrink, art.block.1 / shrink),
+                offset: (art.offset.0 / shrink as i32, art.offset.1 / shrink as i32),
                 held,
             });
         }
@@ -551,6 +565,7 @@ impl Titles {
             block: (rendered.block_width, rendered.block_height),
             offset: (rendered.block_dx, rendered.block_dy),
             canvas: (rendered.width, rendered.height),
+            painted_h: height,
             reveal: reveal_of(&rendered.words, rendered.width, rendered.height),
         };
         let held = Arc::new(
@@ -633,6 +648,7 @@ impl Titles {
             block: (rendered.block_width, rendered.block_height),
             offset: (rendered.block_dx, rendered.block_dy),
             canvas: (rendered.width, rendered.height),
+            painted_h: height,
             reveal: reveal_of(&rendered.words, rendered.width, rendered.height),
         };
         let words: Vec<String> = rendered
@@ -672,16 +688,16 @@ impl Titles {
         width: u32,
         height: u32,
         live: bool,
-        keys: &[Option<(u64, Painting<'_>)>],
+        keys: &[Option<(u64, Painting<'_>, u32)>],
         stopped: &(dyn Fn() -> bool + Sync),
     ) {
         let mut seen = HashSet::new();
-        let todo: Vec<(u64, Painting<'_>)> = keys
+        let todo: Vec<(u64, Painting<'_>, u32)> = keys
             .iter()
             .flatten()
             .copied()
-            .filter(|(key, _)| seen.insert(*key))
-            .filter(|(key, _)| {
+            .filter(|(key, _, _)| seen.insert(*key))
+            .filter(|(key, _, times)| {
                 if live {
                     self.live_painting(*key).is_none()
                 } else {
@@ -693,7 +709,9 @@ impl Titles {
                         .lock()
                         .unwrap_or_else(|e| e.into_inner())
                         .contains_key(key)
-                        && self.kept_painting(*key, width, height).is_none()
+                        && self
+                            .kept_painting(*key, width * times, height * times)
+                            .is_none()
                 }
             })
             .collect();
@@ -715,11 +733,12 @@ impl Titles {
                             return;
                         }
                         let at = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        let Some(&(key, painting)) = todo.get(at) else {
+                        let Some(&(key, painting, times)) = todo.get(at) else {
                             return;
                         };
                         // A failure is said by the pass, which paints that
                         // one again and logs why.
+                        let (width, height) = (width * times, height * times);
                         let _ = if live {
                             self.paint_live(fonts, key, painting, width, height)
                                 .map(|_| ())
@@ -763,7 +782,7 @@ impl Titles {
 /// Each clip's key and painting, in the timeline's order - `None` for a
 /// clip that is neither a title nor a shape - so a pass names each once.
 /// A clip with no style of its own is painted in `plain`.
-fn keys_of(project: &Model, width: u32, height: u32) -> Vec<Option<(u64, Painting<'_>)>> {
+fn keys_of(project: &Model, width: u32, height: u32) -> Vec<Option<(u64, Painting<'_>, u32)>> {
     placed(project)
         .into_iter()
         .map(|placed| {
@@ -772,9 +791,30 @@ fn keys_of(project: &Model, width: u32, height: u32) -> Vec<Option<(u64, Paintin
                 Content::Shape(shape) => Painting::Shape(shape),
                 _ => return None,
             };
-            Some((key_of(project, painting, width, height), painting))
+            let times = supersample(placed.item, painting, width, height);
+            Some((
+                key_of(project, painting, width * times, height * times),
+                painting,
+                times,
+            ))
         })
         .collect()
+}
+
+/// How many times the frame's size a title is painted at: a title made
+/// bigger by its clip's scale is painted that much bigger and drawn back
+/// down, so its glyphs stay sharp instead of a frame-sized painting being
+/// blown up (JEIL Cut). Whole numbers, at most 3, and never past 7680 a side.
+fn supersample(item: &Item, painting: Painting<'_>, width: u32, height: u32) -> u32 {
+    if !matches!(painting, Painting::Title(_)) {
+        return 1;
+    }
+    let scale = &item.picture.scale;
+    if scale.is_keyed() || !scale.value.is_finite() || scale.value <= 1.15 {
+        return 1;
+    }
+    let room = (7680 / width.max(height).max(1)).max(1);
+    (scale.value.ceil() as u32).clamp(1, 3).min(room)
 }
 
 /// An item of the sequence showing, where it is drawn.
@@ -985,6 +1025,7 @@ fn read_block(side: &Path, width: u32, height: u32) -> Option<Art> {
         ),
         offset: (offset("x"), offset("y")),
         canvas,
+        painted_h: height,
         reveal: Arc::new(RevealMap::from_rects(canvas.0, canvas.1, &rects)),
     })
 }
@@ -1339,6 +1380,7 @@ mod tests {
             block: (1, 1),
             offset: (0, 0),
             canvas: (4, 4),
+            painted_h: 4,
             reveal: Arc::new(RevealMap::from_rects(1, 1, &[])),
         };
         let frame = || {

@@ -124,7 +124,14 @@ fun AiSheet(ai: AiViewModel, editor: EditorViewModel, onDismiss: () -> Unit) {
                     Modifier.size(26.dp).clip(CircleShape).background(Brush.linearGradient(listOf(ConcatColors.accent, Color(0xFF9B7BFF)))),
                     contentAlignment = Alignment.Center,
                 ) { ConcatIcon(ConcatIcons.Wand, tint = ConcatColors.onAccent, size = 15.dp) }
-                Text(engineLine(state), style = ConcatType.label.copy(fontSize = 12.sp), color = ConcatColors.fgMuted, maxLines = 1, modifier = Modifier.padding(start = Spacing.sm))
+                Text(engineLine(state), style = ConcatType.label.copy(fontSize = 12.sp), color = ConcatColors.fgMuted, maxLines = 1, modifier = Modifier.padding(start = Spacing.sm).weight(1f))
+                // Always in sight: the sign-in the settings box below may hold out of view.
+                if (state.engine == AiSettings.CHATGPT && state.chatgptEmail == null) {
+                    AccentButton(
+                        if (state.signingIn) tr("Waiting for the browser…") else tr("Sign in with ChatGPT"),
+                        enabled = !state.signingIn, onClick = ai::signInChatgpt, icon = ConcatIcons.ArrowUpRight, height = 34.dp,
+                    )
+                }
             }
 
             if (settings || (!state.thinking && !AiSettings.ready(context, state.engine))) {

@@ -919,6 +919,17 @@ impl Recipe {
         gpu: true,
     };
 
+    /// The second hearing when the first took nothing for speech: all of
+    /// the sound, nothing pruned as made up. See `Transcriber::transcribe`.
+    const WHOLE: Recipe = Recipe {
+        beam: 1,
+        best_of: 5,
+        speech_only: false,
+        detect_over_speech: true,
+        prune: false,
+        gpu: true,
+    };
+
     #[cfg(test)]
     const BEFORE: Recipe = Recipe {
         beam: 1,
@@ -1078,7 +1089,38 @@ impl Transcriber {
         request: &TranscribeRequest,
         progress: impl FnMut(JobStage) + Send + 'static,
     ) -> Result<Vec<Segment>, Halt> {
-        self.run(dirs, request, Recipe::SHIPPED, progress)
+        // The progress callback goes to whisper by value; shared, so a
+        // second hearing can report too.
+        let progress = Arc::new(Mutex::new(progress));
+        let first = Arc::clone(&progress);
+        let lines = self.run(dirs, request, Recipe::SHIPPED, move |stage| {
+            if let Ok(mut report) = first.lock() {
+                report(stage);
+            }
+        })?;
+        if !lines.is_empty() {
+            return Ok(lines);
+        }
+        // Nothing taken for speech: a song, a voice under loud music, or
+        // speech the detector missed. Heard again whole, without the
+        // detector and without the pruning that takes sung lines for
+        // made-up ones (JEIL Cut: Korean songs came back empty). A sound
+        // quiet throughout is still left alone.
+        log::info!("transcribe: nothing heard as speech; hearing the whole sound again");
+        let second = Arc::clone(&progress);
+        let lines = self.run(dirs, request, Recipe::WHOLE, move |stage| {
+            if let Ok(mut report) = second.lock() {
+                report(stage);
+            }
+        })?;
+        let lines: Vec<Segment> = lines
+            .into_iter()
+            .filter_map(|line| {
+                let text = unloop(line.text.replace(['♪', '♫', '🎵', '🎶'], " ").trim());
+                keep_segment(line.start, line.end, text)
+            })
+            .collect();
+        Ok(drop_repeats(lines))
     }
 
     fn run(
@@ -1150,6 +1192,15 @@ impl Transcriber {
         // where "thanks for watching" came from.
         let (reel, speech) = hear(&samples, speech_spans(dirs, &samples, threads), recipe);
         if reel.samples.is_empty() {
+            return Ok(Vec::new());
+        }
+        // The second hearing (`Recipe::WHOLE`) of a sound quiet throughout:
+        // nothing to hear, and whisper given silence makes words up.
+        if !recipe.prune
+            && !recipe.speech_only
+            && recipe.detect_over_speech
+            && Doubt::measure(&samples, &[], &SpeechReel::whole(&samples)).is_none()
+        {
             return Ok(Vec::new());
         }
 
