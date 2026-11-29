@@ -63,5 +63,15 @@ tapt "내보내기" 3 || tapt "Export" 3; shot 30-export 2
 tapt "비트레이트 지정" 2; shot 31-bitrate 2
 A shell input swipe 540 2000 540 1400 300; sleep 1
 tapt "고급 설정 ▼" 2; shot 32-advanced 2
+A shell input keyevent KEYCODE_BACK; sleep 2
+tool "텍스트"; tapt "텍스트 추가" 3
+A shell input text "JEIL"; sleep 1; A shell input keyevent KEYCODE_BACK; sleep 1
+shot 50-text-styles 2
+tapt "예능 노랑" 8; shot 51-variety 3
+tapt "글꼴" 2; shot 52-fonts 2
+tapt "주아" 8; shot 53-font-jua 2
+tapt "모션" 2; shot 54-motion 2
+tapt "통통" 1; tapt "색·크기" 2; shot 55-look 2
+tapt "완료" 4; shot 56-placed 3
 A logcat -d | grep -E " concat|jeil-ai|AndroidRuntime|FATAL" | tail -120 > $O/app-log.txt
 ls -l $O
