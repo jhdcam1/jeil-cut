@@ -1,0 +1,52 @@
+name: JEIL Cut screen capture
+# Real screens of the app in Korean on an emulator, for the jmv.kr detail page.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: run that built smoke-apk-android-x86_64
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/ci
+      - name: Smoke APK from the build run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -n smoke-apk-android-x86_64 -D apk && ls -l apk
+      - name: A colourful sample clip
+        run: |
+          sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq ffmpeg >/dev/null
+          ffmpeg -loglevel error -f lavfi -i "gradients=s=1080x1920:r=30:d=12:speed=0.03:n=5:c0=0xd4af6a:c1=0x1a1408:c2=0x3a6ea5:c3=0xe85d75:c4=0x101820" \
+            -f lavfi -i "sine=frequency=330:duration=12" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest clip.mp4
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture on an emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6G
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: bash scripts/ci/jeil-capture.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: capture
+          path: out/
