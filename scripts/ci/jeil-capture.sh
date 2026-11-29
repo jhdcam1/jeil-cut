@@ -65,7 +65,7 @@ A shell input swipe 540 2000 540 1400 300; sleep 1
 tapt "고급 설정 ▼" 2; shot 32-advanced 2
 A shell input keyevent KEYCODE_BACK; sleep 2
 tool "텍스트"; tapt "텍스트 추가" 3
-A shell input text "JEIL"; sleep 1; A shell input keyevent KEYCODE_BACK; sleep 1
+A shell input text "JEIL"; sleep 1
 shot 50-text-styles 2
 tapt "예능 노랑" 8; shot 51-variety 3
 tapt "글꼴" 2; shot 52-fonts 2
