@@ -289,6 +289,16 @@ pub enum Request {
     /// sample in each slice of it, `per_second` slices a second, what a
     /// waveform is drawn from. Cached in the project's folder when `path`
     /// names an open project.
+    /// JEIL Cut: the beats of a file's sound - every beat's time, which
+    /// start a bar, and the tempo - heard by the beat model on the CPU.
+    #[serde(rename = "media.beats")]
+    MediaBeats {
+        /// The file.
+        file: String,
+        /// Which of its sound streams, by index; the first when absent.
+        #[serde(default)]
+        stream: Option<u32>,
+    },
     #[serde(rename = "media.peaks")]
     MediaPeaks {
         /// The open project whose cache keeps the outline, if any.
@@ -508,6 +518,13 @@ pub struct ExportSpec {
     /// Frame rate denominator; the timeline's when absent.
     #[serde(default)]
     pub rate_den: Option<i64>,
+    /// JEIL Cut: "quality" (the CRF carries it; the default), "average"
+    /// (`bitrate_kbps` the average aimed for) or "constant".
+    #[serde(default)]
+    pub rate_mode: Option<String>,
+    /// JEIL Cut: the video bitrate in kbps for "average" or "constant".
+    #[serde(default)]
+    pub bitrate_kbps: Option<u32>,
     /// "h264", "hevc" or "av1". H.264 when absent - HEVC for an HDR file,
     /// which H.264 does not carry.
     #[serde(default)]
@@ -615,6 +632,23 @@ pub enum Reply {
     Bounds(Vec<ClipBounds>),
     /// [`Request::MediaPeaks`].
     Peaks(PeaksInfo),
+    /// [`Request::MediaBeats`].
+    Beats(BeatsInfo),
+}
+
+/// JEIL Cut: a sound's beats, for [`Request::MediaBeats`].
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BeatsInfo {
+    /// Each beat, in seconds into the file.
+    pub times: Vec<f64>,
+    /// Whether each beat starts a bar.
+    pub downbeats: Vec<bool>,
+    /// Beats a minute, when there were two or more.
+    pub tempo: Option<f64>,
+    /// How long the sound listened to was, in seconds.
+    pub seconds: f64,
 }
 
 /// One title's or shape's painted block, in fractions of the frame, before

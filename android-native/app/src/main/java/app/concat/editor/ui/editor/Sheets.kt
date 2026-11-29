@@ -20,7 +20,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -66,16 +69,18 @@ import app.concat.editor.ui.Palette
 fun ExportSheet(model: EditorViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val state by model.exports.state.collectAsStateWithLifecycle()
-    var preset by remember { mutableStateOf(EXPORT_PRESETS[1]) }
+    var settings by remember { mutableStateOf(app.concat.editor.export.ExportSettings.load(context)) }
+    val frame = model.ui.collectAsStateWithLifecycle().value.view
     // The progress notification needs the permission from API 33; the
     // export runs either way.
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        model.export(preset)
+        model.export(settings)
     }
     fun start() {
         val needs = Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (needs) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else model.export(preset)
+        app.concat.editor.export.ExportSettings.save(context, settings)
+        if (needs) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else model.export(settings)
     }
     val close = {
         model.exports.dismiss()
@@ -87,12 +92,9 @@ fun ExportSheet(model: EditorViewModel, onDismiss: () -> Unit) {
             when (val now = state) {
                 ExportState.Idle -> {
                     Text(tr("Export"), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (option in EXPORT_PRESETS) {
-                            FilterChip(selected = option == preset, onClick = { preset = option }, label = { Text(option.label) })
-                        }
+                    Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+                        ExportOptions(settings, frame?.width ?: 1920, frame?.height ?: 1080) { settings = it }
                     }
-                    Text("H.264, quality ${preset.crf}, ${preset.preset}", color = Palette.muted, fontSize = 12.sp)
                     Button(onClick = ::start, modifier = Modifier.fillMaxWidth()) { Text(tr("Export")) }
                 }
                 is ExportState.Running -> {

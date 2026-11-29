@@ -81,14 +81,18 @@ class ExportManager(private val context: Context, private val api: ConcatApi, pr
     }
 
     /** Starts rendering [path] at [preset]; the frame keeps the timeline's shape. */
-    suspend fun start(path: String, title: String, width: Int, height: Int, preset: ExportPreset): Result<Unit> {
+    suspend fun start(path: String, title: String, width: Int, height: Int, preset: ExportPreset): Result<Unit> =
+        start(path, title, width, height, preset.toSettings(), preset.preset)
+
+    /** JEIL Cut: an export with every choice the sheet offers. */
+    suspend fun start(path: String, title: String, width: Int, height: Int, settings: ExportSettings, speed: String = "medium"): Result<Unit> {
         if (_state.value is ExportState.Running) return Result.failure(IllegalStateException(tr("An export is already running.")))
-        val (w, h) = sized(width, height, preset.shortSide)
+        val (w, h) = sized(width, height, settings.shortSide)
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }
         val safe = title.replace(Regex("[^A-Za-z0-9 _-]"), "_").ifBlank { "Concat" }
         val output = File(dir, "$safe-${System.currentTimeMillis()}.mp4")
         return try {
-            val job = api.exportRun(path, output.absolutePath, w, h, preset.crf, preset.preset)
+            val job = api.exportRun(path, output.absolutePath, w, h, settings, speed)
             val caught = synchronized(this) {
                 _state.value = ExportState.Running(job, title, "starting", 0f)
                 early.remove(job)

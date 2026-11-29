@@ -77,6 +77,9 @@ data class AppliedEffect(val id: String, val params: Map<String, Double>, val en
     }
 }
 
+/** JEIL Cut: a song's beats, seconds into the file, and its tempo. */
+data class Beats(val times: List<Double>, val downbeats: List<Boolean>, val tempo: Double?, val seconds: Double)
+
 data class MediaItem(
     val id: String,
     val path: String,

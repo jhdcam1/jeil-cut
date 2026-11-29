@@ -61,7 +61,7 @@ pub use wire::{Command, VideoSettings};
 pub use message::{
     API_VERSION, ApiError, CaptionSegment, ClipBounds, Dirs, Done, EditorView, ErrorCode, Event,
     ExportSpec, Fill, JobState, JobStatus, ModelInfo, ModelsInfo, PackageInfo, ParamInfo,
-    PeaksInfo, Picture, Reply, Request, Response, SettingsView, ShapeCard, Started, VersionInfo,
+    BeatsInfo, PeaksInfo, Picture, Reply, Request, Response, SettingsView, ShapeCard, Started, VersionInfo,
     VoiceItem, Written,
 };
 
@@ -560,6 +560,7 @@ impl Api {
                 count,
                 height,
             } => Ok(Reply::Picture(filmstrip(&file, from, to, count, height)?)),
+            Request::MediaBeats { file, stream } => Ok(Reply::Beats(beats(&file, stream)?)),
             Request::MediaPeaks {
                 path,
                 file,
@@ -898,6 +899,22 @@ impl Api {
                 ApiError::invalid(format!("unknown colour range {name:?}: limited or full"))
             })?,
         };
+        let rate_mode = match spec.rate_mode.as_deref() {
+            None | Some("quality") | Some("vbr") => export::RateMode::Vbr,
+            Some("average") => export::RateMode::Average,
+            Some("constant") | Some("cbr") => export::RateMode::Cbr,
+            Some(other) => {
+                return Err(ApiError::invalid(format!(
+                    "unknown rate mode {other:?}: quality, average or constant"
+                )));
+            }
+        };
+        let bitrate_kbps = spec.bitrate_kbps.unwrap_or(0);
+        if rate_mode != export::RateMode::Vbr && !(100..=400_000).contains(&bitrate_kbps) {
+            return Err(ApiError::invalid(
+                "bitrateKbps must be 100 to 400000 for a bitrate mode".to_owned(),
+            ));
+        }
         let host_spec = export::ExportSpec {
             output: spec.output.clone(),
             crf: spec.crf.unwrap_or(DEFAULT_CRF),
@@ -907,8 +924,8 @@ impl Api {
                 .unwrap_or_else(|| DEFAULT_PRESET.to_owned()),
             codec,
             ten_bit: spec.ten_bit.unwrap_or(false),
-            rate_mode: export::RateMode::Vbr,
-            bitrate_kbps: 0,
+            rate_mode,
+            bitrate_kbps,
             color_range,
             hdr,
         };
@@ -1802,6 +1819,24 @@ fn filmstrip(
         width: strip.width(),
         height: strip.height(),
         png: base64::engine::general_purpose::STANDARD.encode(png),
+    })
+}
+
+/// JEIL Cut: [`Request::MediaBeats`], the beat model run over the file.
+fn beats(file: &str, stream: Option<u32>) -> Result<BeatsInfo, ApiError> {
+    let cancel = std::sync::atomic::AtomicBool::new(false);
+    let heard = concat_speech::beats::analyse_file(
+        Path::new(file),
+        stream.map(|index| index as usize),
+        &cancel,
+        |_| {},
+    )
+    .map_err(|_| ApiError::new(ErrorCode::Refused, "The beat could not be found in this file"))?;
+    Ok(BeatsInfo {
+        times: heard.beats.iter().map(|beat| beat.time).collect(),
+        downbeats: heard.beats.iter().map(|beat| beat.downbeat).collect(),
+        tempo: heard.tempo,
+        seconds: heard.seconds,
     })
 }
 

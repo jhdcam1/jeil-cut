@@ -111,7 +111,7 @@ import kotlinx.coroutines.delay
 private enum class Menu { Root, Audio, Text }
 
 /** A tool's options, open above the toolbar. */
-private enum class Panel { Speed, Volume, Opacity, Fade, Crop, Mask, Animation, TextNew, TextEdit, Effects, Filters, Transitions, Aspect, Background, Captions, Speech, Voiceover, Stickers, Cover }
+private enum class Panel { Speed, Volume, Opacity, Fade, Crop, Mask, Animation, TextNew, TextEdit, Effects, Filters, Transitions, Aspect, Background, Captions, Speech, Voiceover, Stickers, Cover, Music }
 
 /** The panels that belong to the selected clip, closed when it is let go. */
 private val CLIP_PANELS = setOf(Panel.Speed, Panel.Volume, Panel.Opacity, Panel.Fade, Panel.Crop, Panel.Mask, Panel.Animation, Panel.TextEdit, Panel.Effects, Panel.Filters)
@@ -381,6 +381,7 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
                                 Panel.Captions -> CaptionsSheet(captions, model, preferClip = selected?.id, onDismiss = close)
                                 Panel.Speech -> SpeechSheet(speech, model, onDismiss = close)
                                 Panel.Voiceover -> VoiceoverSheet(voiceover, model, onDismiss = close)
+                                Panel.Music -> view?.let { v -> MusicPanel(v, model, onAddMusic = { pickAudio.launch(arrayOf("audio/*")) }, onClose = close) }
                                 null -> Unit
                             }
                         }
@@ -607,6 +608,7 @@ private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: P
         return when (menu) {
             Menu.Root -> listOf(
                 Tool(ConcatIcons.Razor, tr("Edit"), onClick = a.selectMain),
+                Tool(ConcatIcons.Waveform, tr("Music edit"), active = panel == Panel.Music, onClick = open(Panel.Music)),
                 Tool(ConcatIcons.Music, tr("Audio")) { a.setMenu(Menu.Audio) },
                 Tool(ConcatIcons.TextMark, tr("Text")) { a.setMenu(Menu.Text) },
                 Tool(ConcatIcons.Sticker, tr("Stickers"), active = panel == Panel.Stickers, onClick = open(Panel.Stickers)),
@@ -631,6 +633,7 @@ private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: P
             )
             Menu.Audio -> listOf(
                 Tool(ConcatIcons.ChevronLeft, "") { a.setMenu(Menu.Root) },
+                Tool(ConcatIcons.Waveform, tr("Music edit"), active = panel == Panel.Music, onClick = open(Panel.Music)),
                 Tool(ConcatIcons.Import, tr("Sounds"), onClick = a.addAudio),
                 Tool(ConcatIcons.Mic, tr("Voiceover"), active = panel == Panel.Voiceover, onClick = open(Panel.Voiceover)),
                 Tool(ConcatIcons.Waveform, tr("Text to speech"), active = panel == Panel.Speech, onClick = open(Panel.Speech)),

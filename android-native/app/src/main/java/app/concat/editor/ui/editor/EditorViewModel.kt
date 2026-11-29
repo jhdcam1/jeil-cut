@@ -721,6 +721,90 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
 
     // -- export --
 
+    /** JEIL Cut: an export with the sheet's every choice. */
+    fun export(settings: app.concat.editor.export.ExportSettings) {
+        val view = _ui.value.view ?: return
+        pause()
+        viewModelScope.launch {
+            try {
+                api.save(path)
+            } catch (error: Exception) {
+                Log.w(TAG, "save before export failed", error)
+            }
+            exports.start(path, view.name.ifBlank { "JEIL\u0020Cut" }, view.width, view.height, settings)
+                .onFailure { say(it.message ?: tr("The export did not start.")) }
+        }
+    }
+
+    // -- JEIL Cut: music mode --
+
+    /** The beats of [song]'s file, handed to [onResult] (none when it could not be heard). */
+    fun findBeats(song: app.concat.editor.api.Clip, onResult: (app.concat.editor.api.Beats?) -> Unit) {
+        val file = _ui.value.view?.media?.firstOrNull { it.id == song.mediaId }?.path
+        if (file == null) {
+            onResult(null)
+            return
+        }
+        viewModelScope.launch {
+            val found = try {
+                withContext(Dispatchers.IO) { api.mediaBeats(file) }
+            } catch (error: Exception) {
+                Log.w(TAG, "beats failed", error)
+                say(tr("The beat could not be found in this song."))
+                null
+            }
+            onResult(found)
+        }
+    }
+
+    /** The main video split at every time in [times], latest first, as one undo step. */
+    fun cutAt(times: List<Double>) {
+        val view = _ui.value.view ?: return
+        val main = view.tracks.getOrNull(mainTrackIndex(view))?.id ?: return
+        val pictures = view.clips.filter { it.trackId == main && (it.kind == ClipKind.Video || it.kind == ClipKind.Image) }
+        val commands = times.sortedDescending().mapNotNull { t ->
+            pictures.firstOrNull { t > it.start + 0.04 && t < it.end - 0.04 }?.let { Commands.splitClips(listOf(it.id), t) }
+        }
+        if (commands.isEmpty()) return
+        _ui.update { it.copy(selected = null) }
+        change(tr("Cut on the beat")) { apply(Commands.batch(commands)) }
+        say(tr("Cut into") + " ${commands.size + 1} " + tr("pieces on the beat."))
+    }
+
+    fun setClipVolume(clipId: String, volume: Double) =
+        change(tr("Volume")) { apply(Commands.updateClip(clipId, JSONObject().put("volume", volume))) }
+
+    /** Every video clip's own sound at [volume] (0 mutes), so the song carries. */
+    fun duckVideo(volume: Double) {
+        val clips = _ui.value.view?.clips?.filter { it.kind == ClipKind.Video }.orEmpty()
+        if (clips.isEmpty()) return
+        change(tr("Video sound")) {
+            apply(Commands.batch(clips.map { Commands.updateClip(it.id, JSONObject().put("volume", volume)) }))
+        }
+    }
+
+    /** The song cut where the picture ends, and faded out there. */
+    fun fitSong(clipId: String) {
+        val view = _ui.value.view ?: return
+        val song = view.clip(clipId) ?: return
+        val end = view.pictureEnd
+        if (end <= song.start + 0.5 || song.end <= end + 0.01) return say(tr("The music already ends with the video."))
+        change(tr("Fit music")) {
+            apply(Commands.batch(listOf(
+                Commands.trimClip(song.id, "end", end - song.end, ripple = false),
+                Commands.updateClip(song.id, JSONObject().put("fadeOut", 2.0)),
+            )))
+        }
+    }
+
+    fun fadeSong(clipId: String, fadeIn: Double, fadeOut: Double) {
+        val song = _ui.value.view?.clip(clipId) ?: return
+        val most = song.duration / 2
+        change(tr("Fade")) {
+            apply(Commands.updateClip(clipId, JSONObject().put("fadeIn", fadeIn.coerceAtMost(most)).put("fadeOut", fadeOut.coerceAtMost(most))))
+        }
+    }
+
     fun export(preset: ExportPreset) {
         val view = _ui.value.view ?: return
         pause()

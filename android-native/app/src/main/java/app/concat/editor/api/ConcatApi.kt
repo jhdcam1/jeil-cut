@@ -130,18 +130,45 @@ class ConcatApi(val engine: EngineBridge) {
         view(method("edit.apply").put("path", path).put("command", command))
 
     /** Starts an export; the job's name. */
-    suspend fun exportRun(path: String, output: String, width: Int, height: Int, crf: Int, preset: String): String {
-        val started = request(
-            method("export.run")
-                .put("path", path)
-                .put("output", output)
-                .put("width", width)
-                .put("height", height)
-                .put("crf", crf)
-                .put("preset", preset)
-                .put("codec", "h264"),
-        ) as JSONObject
+    suspend fun exportRun(path: String, output: String, width: Int, height: Int, crf: Int, preset: String): String =
+        exportRun(path, output, width, height, app.concat.editor.export.ExportSettings(crf = crf), preset)
+
+    /** JEIL Cut: an export with the sheet's every choice - codec, bitrate or quality, frame rate, bits, range. */
+    suspend fun exportRun(
+        path: String,
+        output: String,
+        width: Int,
+        height: Int,
+        settings: app.concat.editor.export.ExportSettings,
+        preset: String = "medium",
+    ): String {
+        val request = method("export.run")
+            .put("path", path)
+            .put("output", output)
+            .put("width", width)
+            .put("height", height)
+            .put("crf", settings.crf)
+            .put("preset", preset)
+            .put("codec", settings.codec)
+            .put("tenBit", settings.tenBit)
+            .put("colorRange", if (settings.fullRange) "full" else "limited")
+        if (settings.rateMode == "average") request.put("rateMode", "average").put("bitrateKbps", settings.bitrateKbps)
+        if (settings.fps > 0) request.put("rateNum", settings.fps).put("rateDen", 1)
+        val started = request(request) as JSONObject
         return started.getString("job")
+    }
+
+    /** JEIL Cut: the beats of [file]'s sound (media.beats). */
+    suspend fun mediaBeats(file: String): Beats {
+        val json = request(method("media.beats").put("file", file)) as JSONObject
+        val times = json.optJSONArray("times")
+        val downs = json.optJSONArray("downbeats")
+        return Beats(
+            times = (0 until (times?.length() ?: 0)).map { times!!.getDouble(it) },
+            downbeats = (0 until (downs?.length() ?: 0)).map { downs!!.optBoolean(it) },
+            tempo = if (json.isNull("tempo")) null else json.optDouble("tempo"),
+            seconds = json.optDouble("seconds", 0.0),
+        )
     }
 
     suspend fun exportCancel(job: String) = request(method("export.cancel").put("job", job))
