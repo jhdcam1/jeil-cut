@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -31,16 +29,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -69,6 +65,7 @@ import app.concat.editor.ui.components.ChoiceChip
 import app.concat.editor.ui.components.ConcatIcon
 import app.concat.editor.ui.components.GhostButton
 import app.concat.editor.ui.components.PanelLabel
+import app.concat.editor.ui.components.ToolPanel
 import app.concat.editor.ui.editor.EditorViewModel
 import app.concat.editor.ui.icons.ConcatIcons
 import app.concat.editor.ui.theme.ConcatColors
@@ -82,7 +79,6 @@ private fun Context.activity(): Activity? = when (this) {
 }
 
 /** The AI edit assistant: say what you want, the AI does it with the editor's own edits. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AiSheet(ai: AiViewModel, editor: EditorViewModel, onDismiss: () -> Unit) {
     val state by ai.ui.collectAsStateWithLifecycle()
@@ -113,29 +109,30 @@ fun AiSheet(ai: AiViewModel, editor: EditorViewModel, onDismiss: () -> Unit) {
         if (!said.isNullOrBlank()) ai.send(editor, said)
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = ConcatColors.launchPanel,
+    ToolPanel(
+        tr("AI edit"),
+        onClose = onDismiss,
+        scroll = false,
+        actions = {
+            GhostButton(if (settings) tr("Chat") else tr("AI settings"), onClick = { settings = !settings }, icon = ConcatIcons.Settings, height = 32.dp)
+        },
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).imePadding().navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            // Title and which AI answers.
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            // Which AI answers.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(34.dp).clip(CircleShape).background(Brush.linearGradient(listOf(ConcatColors.accent, Color(0xFF9B7BFF)))),
+                    Modifier.size(26.dp).clip(CircleShape).background(Brush.linearGradient(listOf(ConcatColors.accent, Color(0xFF9B7BFF)))),
                     contentAlignment = Alignment.Center,
-                ) { ConcatIcon(ConcatIcons.Wand, tint = ConcatColors.onAccent, size = 18.dp) }
-                Column(Modifier.weight(1f).padding(start = Spacing.sm)) {
-                    Text(tr("AI edit"), style = ConcatType.heading, color = ConcatColors.fg)
-                    Text(engineLine(state), style = ConcatType.label.copy(fontSize = 12.sp), color = ConcatColors.fgMuted, maxLines = 1)
-                }
-                GhostButton(if (settings) tr("Chat") else tr("AI settings"), onClick = { settings = !settings }, icon = ConcatIcons.Settings, height = 34.dp)
+                ) { ConcatIcon(ConcatIcons.Wand, tint = ConcatColors.onAccent, size = 15.dp) }
+                Text(engineLine(state), style = ConcatType.label.copy(fontSize = 12.sp), color = ConcatColors.fgMuted, maxLines = 1, modifier = Modifier.padding(start = Spacing.sm))
             }
 
             if (settings || (!state.thinking && !AiSettings.ready(context, state.engine))) {
-                AiSettingsBody(state, ai, packs, shopNote, onBuy = { p -> context.activity()?.let { shop.buy(it, p) } })
+                Column(Modifier.fillMaxWidth().heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
+                    AiSettingsBody(state, ai, packs, shopNote, onBuy = { p -> context.activity()?.let { shop.buy(it, p) } })
+                }
             } else {
-                LazyColumn(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 380.dp), state = list, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                LazyColumn(Modifier.fillMaxWidth().heightIn(min = 100.dp, max = 300.dp), state = list, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     if (state.lines.isEmpty()) item {
                         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             PanelLabel(tr("Say what you want. The AI edits, sets the music and the export for you."))
@@ -184,7 +181,6 @@ fun AiSheet(ai: AiViewModel, editor: EditorViewModel, onDismiss: () -> Unit) {
                     input = ""
                 }
             }
-            Spacer(Modifier.height(Spacing.sm))
         }
     }
 }
