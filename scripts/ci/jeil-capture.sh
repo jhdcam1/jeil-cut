@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# jeil-capture.yml: real screens of JEIL Cut in Korean for the jmv.kr detail page
+# jeil-capture.yml: music mode and export settings, on an emulator, in Korean
 set -x
 P=kr.jmv.jeilcut
 O=out; mkdir -p $O
 A() { adb "$@" < /dev/null; }
+ffmpeg -loglevel error -f lavfi -i "aevalsrc='0.9*sin(2*PI*55*t)*exp(-25*mod(t,0.5))+0.25*sin(2*PI*1800*t)*exp(-80*mod(t+0.25,0.5))+0.15*sin(2*PI*220*t)':s=44100:d=24" -ac 2 -b:a 192k beat.mp3
 A root; sleep 3
 A shell setprop persist.sys.locale ko-KR
 A shell setprop ctl.restart zygote
@@ -13,6 +14,8 @@ for i in $(seq 1 60); do [ "$(A shell getprop sys.boot_completed | tr -d '\r')" 
 A shell settings put system screen_off_timeout 1800000
 A install -r -g apk/*.apk
 A shell pm grant $P android.permission.POST_NOTIFICATIONS
+A push beat.mp3 /sdcard/Download/beat-120bpm.mp3
+A shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/beat-120bpm.mp3
 A shell monkey -p $P -c android.intent.category.LAUNCHER 1; sleep 12
 A shell am force-stop $P
 A push clip.mp4 /sdcard/Android/data/$P/files/smoke-export.mp4
@@ -25,31 +28,26 @@ A shell am force-stop $P; sleep 2
 dump() { A shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; A pull /sdcard/ui.xml "$1" >/dev/null 2>&1; }
 shot() { sleep ${2:-2}; A exec-out screencap -p > $O/$1.png; dump $O/$1.xml; echo "$1" >> $O/index.txt; }
 tap() { A shell input tap $1 $2; }
-tapt() { dump /tmp/t.xml; python3 scripts/ci/jeil-tap.py /tmp/t.xml "$1" && tap $(cat /tmp/xy); sleep ${2:-2}; }
-panel() { dump /tmp/t.xml; python3 scripts/ci/jeil-tap.py /tmp/t.xml --panel > /tmp/p.txt && cat /tmp/p.txt && IFS='|' read -r PL PX PY < /tmp/p.txt && tap $PX $PY; sleep 3; }
-home() {
-  A shell am force-stop com.google.android.providers.media.module; A shell am force-stop com.android.providers.media.module
-  A shell am force-stop $P; A shell monkey -p $P -c android.intent.category.LAUNCHER 1; sleep 6
-}
-editor() { home; tapt "smoke" 8; A shell input swipe 800 1900 400 1900 600; sleep 3; }
-editor; tap 935 2282; shot 30-effects 6
-panel; shot 31-effect-on 4
-[ -n "$PX" ] && tap $PX $PY; shot 32-effect-off 4
-editor; A shell input swipe 900 2282 300 2282 500; sleep 1; tapt "필터"; shot 33-filters 6
-panel; shot 34-filter-on 4
-editor; tapt "편집"; tapt "속도"; shot 35-speed 3
-editor; tapt "편집"; tapt "페이드"; shot 36-fade 3
-editor; tapt "편집"; tapt "볼륨"; shot 37-volume 3
-editor; tapt "오디오"; tapt "텍스트 음성 변환"; shot 38-tts 4
-editor; tapt "오디오"; tapt "효과음"; shot 39-sfx 5
-editor; tapt "텍스트"; tapt "텍스트 추가"; shot 40-text 4
-A shell input keyevent KEYCODE_BACK; sleep 1; shot 40-text-b 2
-editor; tapt "텍스트"; tapt "자동 자막"; shot 41-autocap 4
-editor; tap 950 191; sleep 2; shot 42-export-sheet 1
-tap 540 2180; shot 43-exporting 5
-for i in $(seq 1 120); do dump /tmp/t.xml; grep -q "공유\|저장됨\|완료" /tmp/t.xml && break; sleep 2; done
-shot 44-exported 2
-home; shot 01-home 2
-tap 969 225; shot 90-settings 3
-A shell input swipe 540 1800 540 500 400; shot 91-settings2 2
+tapt() { dump /tmp/t.xml; python3 scripts/ci/jeil-tap.py /tmp/t.xml "$1" && tap $(cat /tmp/xy); local r=$?; sleep ${2:-2}; return $r; }
+tool() { for k in 1 2 3 4; do tapt "$1" 3 && return 0; A shell input swipe 900 2282 250 2282 400; sleep 1; done; return 1; }
+A shell monkey -p $P -c android.intent.category.LAUNCHER 1; sleep 6
+tapt "smoke" 8
+shot 10-editor 2
+tool "음악 편집"; shot 20-music-empty 3
+tapt "휴대폰에서 음악 넣기" 4; shot 21-picker 2
+tapt "beat-120bpm" 3 || { tapt "루트 표시" 2 || tapt "Show roots" 2; tapt "다운로드" 2 || tapt "Downloads" 2; tapt "beat-120bpm" 3; }
+shot 22-after-pick 5
+tapt "음악 편집" 3 || tool "음악 편집" || true
+shot 23-music 2
+tapt "박자 찾기" 1
+for i in $(seq 1 60); do dump /tmp/t.xml; grep -q "BPM" /tmp/t.xml && break; sleep 2; done
+shot 24-beats 2
+A logcat -d | grep -iE "beat|concat-api" | tail -40 > $O/beats-log.txt
+tapt "자르기 (" 4; shot 25-cut 3
+A shell input keyevent KEYCODE_BACK; sleep 2
+tapt "내보내기" 3 || tapt "Export" 3; shot 30-export 2
+tapt "비트레이트 지정" 2; shot 31-bitrate 2
+A shell input swipe 540 2000 540 1400 300; sleep 1
+tapt "고급 설정 ▼" 2; shot 32-advanced 2
+A logcat -d | grep -E " concat|AndroidRuntime|FATAL" | tail -80 > $O/app-log.txt
 ls -l $O
