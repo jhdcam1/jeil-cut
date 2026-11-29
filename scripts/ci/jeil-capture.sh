@@ -29,25 +29,40 @@ dump() { A shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; A pull /sdcard
 shot() { sleep ${2:-2}; A exec-out screencap -p > $O/$1.png; dump $O/$1.xml; echo "$1" >> $O/index.txt; }
 tap() { A shell input tap $1 $2; }
 tapt() { dump /tmp/t.xml; python3 scripts/ci/jeil-tap.py /tmp/t.xml "$1" && tap $(cat /tmp/xy); local r=$?; sleep ${2:-2}; return $r; }
-tool() { for k in 1 2 3 4; do tapt "$1" 3 && return 0; A shell input swipe 900 2282 250 2282 400; sleep 1; done; return 1; }
+tool() { for k in 1 2 3 4 5 6; do tapt "$1" 3 && return 0; if [ $k -le 2 ]; then A shell input swipe 250 2282 950 2282 300; else A shell input swipe 900 2282 250 2282 400; fi; sleep 1; done; return 1; }
 A shell monkey -p $P -c android.intent.category.LAUNCHER 1; sleep 6
 tapt "smoke" 8
 shot 10-editor 2
 tool "음악 편집"; shot 20-music-empty 3
 tapt "휴대폰에서 음악 넣기" 4; shot 21-picker 2
-tapt "beat-120bpm" 3 || { tapt "루트 표시" 2 || tapt "Show roots" 2; tapt "다운로드" 2 || tapt "Downloads" 2; tapt "beat-120bpm" 3; }
-shot 22-after-pick 5
+tapt "=beat-120bpm.mp3" 4 || { tapt "루트 표시" 2; tapt "다운로드" 2; tapt "=beat-120bpm.mp3" 4; }
+A shell am force-stop com.google.android.apps.youtube.music
+shot 22-after-pick 4
 tapt "음악 편집" 3 || tool "음악 편집" || true
 shot 23-music 2
 tapt "박자 찾기" 1
 for i in $(seq 1 60); do dump /tmp/t.xml; grep -q "BPM" /tmp/t.xml && break; sleep 2; done
 shot 24-beats 2
-A logcat -d | grep -iE "beat|concat-api" | tail -40 > $O/beats-log.txt
 tapt "자르기 (" 4; shot 25-cut 3
 A shell input keyevent KEYCODE_BACK; sleep 2
+A shell input keyevent KEYCODE_BACK; sleep 2
+tool "AI 편집"; shot 40-ai 4
+tapt "음악 마디마다" 2
+for i in $(seq 1 60); do dump /tmp/t.xml; grep -q "AI가 작업 중" /tmp/t.xml || break; sleep 2; done
+shot 41-ai-done 3
+tapt "9:16 쇼츠로" 2
+for i in $(seq 1 60); do dump /tmp/t.xml; grep -q "AI가 작업 중" /tmp/t.xml || break; sleep 2; done
+shot 42-ai-done2 3
+tapt "AI 설정" 2; shot 43-ai-settings 2
+tapt "내 ChatGPT 계정" 2; shot 44-ai-chatgpt 2
+tapt "내 Claude API 키" 2; shot 45-ai-claude 2
+tapt "제일 AI (크레딧)" 2
+A shell input keyevent KEYCODE_BACK; sleep 2
+A shell input keyevent KEYCODE_BACK; sleep 2
+shot 46-after-ai 2
 tapt "내보내기" 3 || tapt "Export" 3; shot 30-export 2
 tapt "비트레이트 지정" 2; shot 31-bitrate 2
 A shell input swipe 540 2000 540 1400 300; sleep 1
 tapt "고급 설정 ▼" 2; shot 32-advanced 2
-A logcat -d | grep -E " concat|AndroidRuntime|FATAL" | tail -80 > $O/app-log.txt
+A logcat -d | grep -E " concat|jeil-ai|AndroidRuntime|FATAL" | tail -120 > $O/app-log.txt
 ls -l $O

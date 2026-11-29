@@ -33,6 +33,11 @@ elif arg == '--panel':
 elif arg == '--is-editor':
     labels = ' '.join(n[0] for n in ns)
     sys.exit(0 if ('smoke' not in labels or len([n for n in ns if n[2] > H*0.7 and n[0]]) > 3) and '새 프로젝트' not in labels else 1)
+elif arg.startswith('='):
+    for l, x, y, *_ in ns:
+        if l == arg[1:]:
+            open('/tmp/xy', 'w').write(f'{x} {y}'); sys.exit(0)
+    sys.exit(1)
 else:
     for l, x, y, *_ in ns:
         if l == arg or arg in l:

@@ -111,7 +111,7 @@ import kotlinx.coroutines.delay
 private enum class Menu { Root, Audio, Text }
 
 /** A tool's options, open above the toolbar. */
-private enum class Panel { Speed, Volume, Opacity, Fade, Crop, Mask, Animation, TextNew, TextEdit, Effects, Filters, Transitions, Aspect, Background, Captions, Speech, Voiceover, Stickers, Cover, Music }
+private enum class Panel { Speed, Volume, Opacity, Fade, Crop, Mask, Animation, TextNew, TextEdit, Effects, Filters, Transitions, Aspect, Background, Captions, Speech, Voiceover, Stickers, Cover, Music, Ai }
 
 /** The panels that belong to the selected clip, closed when it is let go. */
 private val CLIP_PANELS = setOf(Panel.Speed, Panel.Volume, Panel.Opacity, Panel.Fade, Panel.Crop, Panel.Mask, Panel.Animation, Panel.TextEdit, Panel.Effects, Panel.Filters)
@@ -145,6 +145,10 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
     val voiceover: VoiceoverViewModel = viewModel(
         key = "$path#$session#voiceover",
         factory = viewModelFactory { initializer { VoiceoverViewModel(application) } },
+    )
+    val aiModel: app.concat.editor.ai.AiViewModel = viewModel(
+        key = "jeil-ai",
+        factory = viewModelFactory { initializer { app.concat.editor.ai.AiViewModel(application) } },
     )
     val catalogue: CatalogueViewModel = viewModel(
         key = "catalogue",
@@ -381,6 +385,7 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
                                 Panel.Captions -> CaptionsSheet(captions, model, preferClip = selected?.id, onDismiss = close)
                                 Panel.Speech -> SpeechSheet(speech, model, onDismiss = close)
                                 Panel.Voiceover -> VoiceoverSheet(voiceover, model, onDismiss = close)
+                                Panel.Ai -> app.concat.editor.ai.AiSheet(aiModel, model, onDismiss = close)
                                 Panel.Music -> view?.let { v -> MusicPanel(v, model, onAddMusic = { pickAudio.launch(arrayOf("audio/*")) }, onClose = close) }
                                 null -> Unit
                             }
@@ -607,6 +612,7 @@ private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: P
     if (selected == null) {
         return when (menu) {
             Menu.Root -> listOf(
+                Tool(ConcatIcons.Wand, tr("AI edit"), active = panel == Panel.Ai, onClick = open(Panel.Ai)),
                 Tool(ConcatIcons.Razor, tr("Edit"), onClick = a.selectMain),
                 Tool(ConcatIcons.Waveform, tr("Music edit"), active = panel == Panel.Music, onClick = open(Panel.Music)),
                 Tool(ConcatIcons.Music, tr("Audio")) { a.setMenu(Menu.Audio) },
@@ -662,6 +668,7 @@ private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: P
     val moved = selected.scale != 1.0 || selected.offsetX != 0.0 || selected.offsetY != 0.0 || selected.rotation != 0.0
     return buildList {
         add(back)
+        add(Tool(ConcatIcons.Wand, tr("AI edit"), active = panel == Panel.Ai, onClick = open(Panel.Ai)))
         if (selected.kind == ClipKind.Text) add(Tool(ConcatIcons.TextMark, tr("Edit"), active = panel == Panel.TextEdit, onClick = open(Panel.TextEdit)))
         add(Tool(ConcatIcons.Split, tr("Split"), onClick = a.split))
         if (selected.kind != ClipKind.Text) add(Tool(ConcatIcons.SpeedConstant, tr("Speed"), active = panel == Panel.Speed, onClick = open(Panel.Speed)))

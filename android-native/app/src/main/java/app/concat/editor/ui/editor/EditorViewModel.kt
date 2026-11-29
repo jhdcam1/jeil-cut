@@ -805,6 +805,39 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
         }
     }
 
+    // -- JEIL Cut: the AI edit assistant --
+
+    /**
+     * One AI step, run in turn with every other edit and awaited (so the next
+     * step sees its result): [body] gets the API, the project path and the
+     * view, and returns the new view. Returns what went wrong, or null.
+     */
+    suspend fun aiEdit(label: String, body: suspend (app.concat.editor.api.ConcatApi, String, ProjectView) -> ProjectView?): String? = edits.withLock {
+        val view = _ui.value.view ?: return@withLock "no project"
+        _ui.update { it.copy(busy = true) }
+        try {
+            val next = body(api, path, view)
+            if (next != null) {
+                withContext(Dispatchers.IO) { preview?.refresh() }
+                _ui.update { ui ->
+                    ui.copy(
+                        view = next,
+                        selected = next.createdId ?: ui.selected?.takeIf { next.clip(it) != null },
+                        position = ui.position.coerceAtMost(next.duration),
+                    )
+                }
+            }
+            null
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Log.w(TAG, "AI $label failed", error)
+            error.message ?: "$label failed"
+        } finally {
+            _ui.update { it.copy(busy = false) }
+        }
+    }
+
     fun export(preset: ExportPreset) {
         val view = _ui.value.view ?: return
         pause()

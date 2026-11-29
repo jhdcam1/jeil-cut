@@ -102,6 +102,8 @@ dependencies {
     // 제일 컷 무료판 광고와 광고 동의.
     implementation("com.google.android.gms:play-services-ads:23.6.0")
     implementation("com.google.android.ump:user-messaging-platform:3.1.0")
+    // 제일 크레딧(AI 편집 도우미) 구글 플레이 결제.
+    implementation("com.android.billingclient:billing-ktx:7.1.1")
 }
 
 // A release build without the engine would run on the in-memory stand-in,
