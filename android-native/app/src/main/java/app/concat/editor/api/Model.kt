@@ -3,6 +3,8 @@
 
 package app.concat.editor.api
 
+import app.concat.editor.tr
+
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -350,7 +352,7 @@ data class ParamInfo(
             val labels = json.optJSONArray("labels")
             return ParamInfo(
                 key = json.optString("key"),
-                label = json.optString("label").ifBlank { json.optString("key") },
+                label = tr(json.optString("label").ifBlank { json.optString("key") }),
                 type = json.optString("type", "float"),
                 min = json.optDouble("min", 0.0),
                 max = json.optDouble("max", 1.0),
@@ -358,7 +360,7 @@ data class ParamInfo(
                 step = json.optDouble("step", 0.0),
                 unit = json.optString("unit"),
                 values = values?.let { a -> (0 until a.length()).map { a.optDouble(it) } } ?: emptyList(),
-                labels = labels?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
+                labels = labels?.let { a -> (0 until a.length()).map { tr(a.optString(it)) } } ?: emptyList(),
             )
         }
     }
@@ -377,9 +379,9 @@ data class PackageInfo(
     companion object {
         fun from(json: JSONObject) = PackageInfo(
             id = json.optString("id"),
-            name = json.optString("name").ifBlank { json.optString("id") },
+            name = tr(json.optString("name").ifBlank { json.optString("id") }),
             kind = json.optString("kind"),
-            category = json.optString("category").ifBlank { "기타" },
+            category = tr(json.optString("category").ifBlank { "Other" }),
             description = json.optString("description"),
             intensity = if (json.isNull("intensity")) null else json.optString("intensity").ifEmpty { null },
             params = (json.optJSONArray("params") ?: JSONArray()).objects().map(ParamInfo::from),

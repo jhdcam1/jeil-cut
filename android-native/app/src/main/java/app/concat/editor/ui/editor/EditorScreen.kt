@@ -3,6 +3,8 @@
 
 package app.concat.editor.ui.editor
 
+import app.concat.editor.tr
+
 import android.app.Application
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -341,9 +343,9 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
                                 Panel.Volume -> selected?.let { VolumePanel(it, model::setVolume, model::toggleMute, close) }
                                 Panel.Opacity -> selected?.let { OpacityPanel(it, model::setOpacity, close) }
                                 Panel.Fade -> selected?.let { FadePanel(it, model::setFades, close) }
-                                Panel.Crop -> selected?.let { CropPanel(it, { patch -> model.setLook("자르기", patch) }, close) }
-                                Panel.Mask -> selected?.let { MaskPanel(it, { patch -> model.setLook("마스크", patch) }, close) }
-                                Panel.Animation -> selected?.let { AnimationPanel(it, { patch -> model.setLook("애니메이션", patch) }, close) }
+                                Panel.Crop -> selected?.let { CropPanel(it, { patch -> model.setLook(tr("Crop"), patch) }, close) }
+                                Panel.Mask -> selected?.let { MaskPanel(it, { patch -> model.setLook(tr("Mask"), patch) }, close) }
+                                Panel.Animation -> selected?.let { AnimationPanel(it, { patch -> model.setLook(tr("Animation"), patch) }, close) }
                                 Panel.TextNew -> TextPanel(null, { c, s, col, wt -> model.saveText(null, c, s, col, wt) }, close)
                                 Panel.TextEdit -> selected?.let { clip ->
                                     TextPanel(
@@ -481,14 +483,14 @@ private fun TopBar(
         Modifier.fillMaxWidth().height(Dimens.topBar).padding(horizontal = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconAction(ConcatIcons.Close, "저장하고 닫기", onClose)
-        Box(Modifier.weight(1f).fillMaxHeight().clickable(onClickLabel = "이름 바꾸기", onClick = onRename), contentAlignment = Alignment.Center) {
+        IconAction(ConcatIcons.Close, tr("Save and close"), onClose)
+        Box(Modifier.weight(1f).fillMaxHeight().clickable(onClickLabel = tr("Rename"), onClick = onRename), contentAlignment = Alignment.Center) {
             Text(name, style = ConcatType.heading, color = ConcatColors.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = Spacing.sm))
         }
         if (resolution.isNotEmpty()) {
             Box(
                 Modifier.height(28.dp).clip(RoundedCornerShape(Radii.sm)).border(1.dp, ConcatColors.lineStrong, RoundedCornerShape(Radii.sm))
-                    .clickable(onClickLabel = "내보내기 설정", onClick = onExport).padding(horizontal = 8.dp),
+                    .clickable(onClickLabel = tr("Export settings"), onClick = onExport).padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -498,7 +500,7 @@ private fun TopBar(
             }
         }
         Spacer(Modifier.width(Spacing.sm))
-        AccentButton("내보내기", onExport, enabled = canExport, height = 32.dp, modifier = Modifier.padding(end = Spacing.xs))
+        AccentButton(tr("Export"), onExport, enabled = canExport, height = 32.dp, modifier = Modifier.padding(end = Spacing.xs))
     }
 }
 
@@ -529,21 +531,21 @@ private fun Transport(
             style = ConcatType.timecode,
             modifier = Modifier.weight(1f),
         )
-        IconAction(if (playing) ConcatIcons.Pause else ConcatIcons.Play, if (playing) "일시정지" else "재생", onPlay, enabled = duration > 0, size = 24.dp, box = 44.dp)
+        IconAction(if (playing) ConcatIcons.Pause else ConcatIcons.Play, if (playing) tr("Pause") else tr("Play"), onPlay, enabled = duration > 0, size = 24.dp, box = 44.dp)
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             if (keyframe != null) {
                 IconAction(
                     if (keyframe) ConcatIcons.KeyframeFilled else ConcatIcons.Keyframe,
-                    "키프레임",
+                    tr("Keyframe"),
                     onKeyframe,
                     tint = if (keyframe) ConcatColors.accent else ConcatColors.fg,
                     size = 18.dp,
                     box = 36.dp,
                 )
             }
-            IconAction(ConcatIcons.Undo, "실행 취소", onUndo, enabled = canUndo, size = 20.dp, box = 36.dp)
-            IconAction(ConcatIcons.Redo, "다시 실행", onRedo, enabled = canRedo, size = 20.dp, box = 36.dp)
-            IconAction(ConcatIcons.Maximize, if (fullscreen) "전체 화면 끝내기" else "전체 화면", onFullscreen, size = 18.dp, box = 36.dp,
+            IconAction(ConcatIcons.Undo, tr("Undo"), onUndo, enabled = canUndo, size = 20.dp, box = 36.dp)
+            IconAction(ConcatIcons.Redo, tr("Redo"), onRedo, enabled = canRedo, size = 20.dp, box = 36.dp)
+            IconAction(ConcatIcons.Maximize, if (fullscreen) tr("Leave full screen") else tr("Full screen"), onFullscreen, size = 18.dp, box = 36.dp,
                 tint = if (fullscreen) ConcatColors.accent else ConcatColors.fg)
         }
     }
@@ -565,9 +567,9 @@ private fun Toolbar(tools: List<Tool>, key: String) {
                     if (i == 0 && tool.label.isEmpty()) {
                         // The way back: a narrow chevron and a rule after it.
                         Box(
-                            Modifier.width(44.dp).fillMaxHeight().clip(RoundedCornerShape(Radii.md)).clickable(onClickLabel = "뒤로", onClick = tool.onClick),
+                            Modifier.width(44.dp).fillMaxHeight().clip(RoundedCornerShape(Radii.md)).clickable(onClickLabel = tr("Back"), onClick = tool.onClick),
                             contentAlignment = Alignment.Center,
-                        ) { ConcatIcon(tool.icon, size = 22.dp, label = "뒤로") }
+                        ) { ConcatIcon(tool.icon, size = 22.dp, label = tr("Back")) }
                         Box(Modifier.width(1.dp).height(32.dp).background(ConcatColors.lineStrong))
                         Spacer(Modifier.width(Spacing.xs))
                     } else {
@@ -604,41 +606,41 @@ private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: P
     if (selected == null) {
         return when (menu) {
             Menu.Root -> listOf(
-                Tool(ConcatIcons.Razor, "편집", onClick = a.selectMain),
-                Tool(ConcatIcons.Music, "오디오") { a.setMenu(Menu.Audio) },
-                Tool(ConcatIcons.TextMark, "텍스트") { a.setMenu(Menu.Text) },
-                Tool(ConcatIcons.Sticker, "스티커", active = panel == Panel.Stickers, onClick = open(Panel.Stickers)),
-                Tool(ConcatIcons.Image, "오버레이", onClick = a.addOverlay),
-                Tool(ConcatIcons.Sparkle, "효과", active = panel == Panel.Effects) {
+                Tool(ConcatIcons.Razor, tr("Edit"), onClick = a.selectMain),
+                Tool(ConcatIcons.Music, tr("Audio")) { a.setMenu(Menu.Audio) },
+                Tool(ConcatIcons.TextMark, tr("Text")) { a.setMenu(Menu.Text) },
+                Tool(ConcatIcons.Sticker, tr("Stickers"), active = panel == Panel.Stickers, onClick = open(Panel.Stickers)),
+                Tool(ConcatIcons.Image, tr("Overlay"), onClick = a.addOverlay),
+                Tool(ConcatIcons.Sparkle, tr("Effects"), active = panel == Panel.Effects) {
                     a.selectMain()
                     a.openPanel(Panel.Effects)
                 },
-                Tool(ConcatIcons.Filter, "필터", active = panel == Panel.Filters) {
+                Tool(ConcatIcons.Filter, tr("Filters"), active = panel == Panel.Filters) {
                     a.selectMain()
                     a.openPanel(Panel.Filters)
                 },
-                Tool(ConcatIcons.Rows, "자막", active = panel == Panel.Captions, onClick = open(Panel.Captions)),
-                Tool(ConcatIcons.Transition, "전환 효과", active = panel == Panel.Transitions, onClick = open(Panel.Transitions)),
-                Tool(ConcatIcons.Fit, "화면 비율", active = panel == Panel.Aspect, onClick = open(Panel.Aspect)),
-                Tool(ConcatIcons.Slot, "배경", active = panel == Panel.Background, onClick = open(Panel.Background)),
-                Tool(ConcatIcons.Sliders, "조정") {
+                Tool(ConcatIcons.Rows, tr("Captions"), active = panel == Panel.Captions, onClick = open(Panel.Captions)),
+                Tool(ConcatIcons.Transition, tr("Transitions"), active = panel == Panel.Transitions, onClick = open(Panel.Transitions)),
+                Tool(ConcatIcons.Fit, tr("Aspect"), active = panel == Panel.Aspect, onClick = open(Panel.Aspect)),
+                Tool(ConcatIcons.Slot, tr("Background"), active = panel == Panel.Background, onClick = open(Panel.Background)),
+                Tool(ConcatIcons.Sliders, tr("Adjust")) {
                     a.selectMain()
                     a.catalogue(Shelf.Effects, true)
                 },
-                Tool(ConcatIcons.Import, "미디어", onClick = a.addMedia),
+                Tool(ConcatIcons.Import, tr("Media"), onClick = a.addMedia),
             )
             Menu.Audio -> listOf(
                 Tool(ConcatIcons.ChevronLeft, "") { a.setMenu(Menu.Root) },
-                Tool(ConcatIcons.Import, "효과음", onClick = a.addAudio),
-                Tool(ConcatIcons.Mic, "내레이션", active = panel == Panel.Voiceover, onClick = open(Panel.Voiceover)),
-                Tool(ConcatIcons.Waveform, "텍스트 음성 변환", active = panel == Panel.Speech, onClick = open(Panel.Speech)),
-                Tool(ConcatIcons.Rows, "자막", active = panel == Panel.Captions, onClick = open(Panel.Captions)),
+                Tool(ConcatIcons.Import, tr("Sounds"), onClick = a.addAudio),
+                Tool(ConcatIcons.Mic, tr("Voiceover"), active = panel == Panel.Voiceover, onClick = open(Panel.Voiceover)),
+                Tool(ConcatIcons.Waveform, tr("Text to speech"), active = panel == Panel.Speech, onClick = open(Panel.Speech)),
+                Tool(ConcatIcons.Rows, tr("Captions"), active = panel == Panel.Captions, onClick = open(Panel.Captions)),
             )
             Menu.Text -> listOf(
                 Tool(ConcatIcons.ChevronLeft, "") { a.setMenu(Menu.Root) },
-                Tool(ConcatIcons.Plus, "텍스트 추가", active = panel == Panel.TextNew, onClick = open(Panel.TextNew)),
-                Tool(ConcatIcons.Rows, "자동 자막", active = panel == Panel.Captions, onClick = open(Panel.Captions)),
-                Tool(ConcatIcons.Waveform, "텍스트 음성 변환", active = panel == Panel.Speech, onClick = open(Panel.Speech)),
+                Tool(ConcatIcons.Plus, tr("Add text"), active = panel == Panel.TextNew, onClick = open(Panel.TextNew)),
+                Tool(ConcatIcons.Rows, tr("Auto captions"), active = panel == Panel.Captions, onClick = open(Panel.Captions)),
+                Tool(ConcatIcons.Waveform, tr("Text to speech"), active = panel == Panel.Speech, onClick = open(Panel.Speech)),
             )
         }
     }
@@ -646,10 +648,10 @@ private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: P
     if (selected.kind == ClipKind.Transition) {
         return listOf(
             back,
-            Tool(ConcatIcons.Transition, "바꾸기", active = panel == Panel.Transitions, onClick = open(Panel.Transitions)),
-            Tool(ConcatIcons.Sliders, "조정") { a.catalogue(Shelf.Transitions, true) },
-            Tool(ConcatIcons.Copy, "복제", onClick = m::duplicate),
-            Tool(ConcatIcons.Trash, "삭제", onClick = m::delete),
+            Tool(ConcatIcons.Transition, tr("Change"), active = panel == Panel.Transitions, onClick = open(Panel.Transitions)),
+            Tool(ConcatIcons.Sliders, tr("Adjust")) { a.catalogue(Shelf.Transitions, true) },
+            Tool(ConcatIcons.Copy, tr("Duplicate"), onClick = m::duplicate),
+            Tool(ConcatIcons.Trash, tr("Delete"), onClick = m::delete),
         )
     }
     val picture = selected.kind == ClipKind.Video || selected.kind == ClipKind.Image
@@ -657,35 +659,35 @@ private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: P
     val moved = selected.scale != 1.0 || selected.offsetX != 0.0 || selected.offsetY != 0.0 || selected.rotation != 0.0
     return buildList {
         add(back)
-        if (selected.kind == ClipKind.Text) add(Tool(ConcatIcons.TextMark, "편집", active = panel == Panel.TextEdit, onClick = open(Panel.TextEdit)))
-        add(Tool(ConcatIcons.Split, "분할", onClick = a.split))
-        if (selected.kind != ClipKind.Text) add(Tool(ConcatIcons.SpeedConstant, "속도", active = panel == Panel.Speed, onClick = open(Panel.Speed)))
-        if (sound) add(Tool(ConcatIcons.Volume, "볼륨", active = panel == Panel.Volume, onClick = open(Panel.Volume)))
-        if (sound) add(Tool(ConcatIcons.Curves, "페이드", active = panel == Panel.Fade, onClick = open(Panel.Fade)))
-        add(Tool(ConcatIcons.Trash, "삭제", onClick = m::delete))
-        add(Tool(ConcatIcons.Copy, "복제", onClick = m::duplicate))
-        add(Tool(ConcatIcons.Sparkle, "효과", active = panel == Panel.Effects, onClick = open(Panel.Effects)))
-        if (selected.kind != ClipKind.Audio) add(Tool(ConcatIcons.Filter, "필터", active = panel == Panel.Filters, onClick = open(Panel.Filters)))
-        add(Tool(ConcatIcons.Sliders, "조정") { a.catalogue(Shelf.Effects, true) })
-        if (selected.kind != ClipKind.Audio) add(Tool(ConcatIcons.Eye, "불투명도", active = panel == Panel.Opacity, onClick = open(Panel.Opacity)))
-        if (picture) add(Tool(ConcatIcons.FlipH, "뒤집기", active = selected.flipH, onClick = m::flip))
-        if (selected.placeable) add(Tool(ConcatIcons.Wand, "애니메이션", active = panel == Panel.Animation, onClick = open(Panel.Animation)))
-        if (picture) add(Tool(ConcatIcons.Frame, "자르기", active = panel == Panel.Crop, onClick = open(Panel.Crop)))
-        if (picture) add(Tool(ConcatIcons.MaskCircle, "마스크", active = panel == Panel.Mask, onClick = open(Panel.Mask)))
-        if (picture) add(Tool(ConcatIcons.Pause, "정지 화면", onClick = m::freeze))
+        if (selected.kind == ClipKind.Text) add(Tool(ConcatIcons.TextMark, tr("Edit"), active = panel == Panel.TextEdit, onClick = open(Panel.TextEdit)))
+        add(Tool(ConcatIcons.Split, tr("Split"), onClick = a.split))
+        if (selected.kind != ClipKind.Text) add(Tool(ConcatIcons.SpeedConstant, tr("Speed"), active = panel == Panel.Speed, onClick = open(Panel.Speed)))
+        if (sound) add(Tool(ConcatIcons.Volume, tr("Volume"), active = panel == Panel.Volume, onClick = open(Panel.Volume)))
+        if (sound) add(Tool(ConcatIcons.Curves, tr("Fade"), active = panel == Panel.Fade, onClick = open(Panel.Fade)))
+        add(Tool(ConcatIcons.Trash, tr("Delete"), onClick = m::delete))
+        add(Tool(ConcatIcons.Copy, tr("Duplicate"), onClick = m::duplicate))
+        add(Tool(ConcatIcons.Sparkle, tr("Effects"), active = panel == Panel.Effects, onClick = open(Panel.Effects)))
+        if (selected.kind != ClipKind.Audio) add(Tool(ConcatIcons.Filter, tr("Filters"), active = panel == Panel.Filters, onClick = open(Panel.Filters)))
+        add(Tool(ConcatIcons.Sliders, tr("Adjust")) { a.catalogue(Shelf.Effects, true) })
+        if (selected.kind != ClipKind.Audio) add(Tool(ConcatIcons.Eye, tr("Opacity"), active = panel == Panel.Opacity, onClick = open(Panel.Opacity)))
+        if (picture) add(Tool(ConcatIcons.FlipH, tr("Flip"), active = selected.flipH, onClick = m::flip))
+        if (selected.placeable) add(Tool(ConcatIcons.Wand, tr("Animation"), active = panel == Panel.Animation, onClick = open(Panel.Animation)))
+        if (picture) add(Tool(ConcatIcons.Frame, tr("Crop"), active = panel == Panel.Crop, onClick = open(Panel.Crop)))
+        if (picture) add(Tool(ConcatIcons.MaskCircle, tr("Mask"), active = panel == Panel.Mask, onClick = open(Panel.Mask)))
+        if (picture) add(Tool(ConcatIcons.Pause, tr("Freeze"), onClick = m::freeze))
         if (selected.kind == ClipKind.Video || selected.kind == ClipKind.Audio) {
             val running = a.reversing
             when {
                 running?.first == selected.id ->
                     add(Tool(ConcatIcons.Reverse, "Reversing ${(running.second * 100).toInt()}%", active = true, onClick = m::cancelReverse))
-                else -> add(Tool(ConcatIcons.Reverse, "역재생", enabled = running == null, onClick = m::reverse))
+                else -> add(Tool(ConcatIcons.Reverse, tr("Reverse"), enabled = running == null, onClick = m::reverse))
             }
         }
-        if (picture || selected.kind == ClipKind.Audio) add(Tool(ConcatIcons.Import, "바꾸기") { a.replace(selected.kind == ClipKind.Audio) })
-        if (selected.kind == ClipKind.Video) add(Tool(if (selected.muted) ConcatIcons.VolumeOff else ConcatIcons.Volume, if (selected.muted) "소리 켜기" else "음소거", onClick = m::toggleMute))
-        if (selected.placeable) add(Tool(ConcatIcons.Reset, "초기화", enabled = moved, onClick = m::resetTransform))
-        if (selected.kind.hasSound) add(Tool(ConcatIcons.Rows, "자막", active = panel == Panel.Captions, onClick = open(Panel.Captions)))
-        if (picture && selected.trackId == mainTrackId) add(Tool(ConcatIcons.Transition, "전환", active = panel == Panel.Transitions, onClick = open(Panel.Transitions)))
+        if (picture || selected.kind == ClipKind.Audio) add(Tool(ConcatIcons.Import, tr("Replace")) { a.replace(selected.kind == ClipKind.Audio) })
+        if (selected.kind == ClipKind.Video) add(Tool(if (selected.muted) ConcatIcons.VolumeOff else ConcatIcons.Volume, if (selected.muted) tr("Unmute") else tr("Mute"), onClick = m::toggleMute))
+        if (selected.placeable) add(Tool(ConcatIcons.Reset, tr("Reset"), enabled = moved, onClick = m::resetTransform))
+        if (selected.kind.hasSound) add(Tool(ConcatIcons.Rows, tr("Captions"), active = panel == Panel.Captions, onClick = open(Panel.Captions)))
+        if (picture && selected.trackId == mainTrackId) add(Tool(ConcatIcons.Transition, tr("Transition"), active = panel == Panel.Transitions, onClick = open(Panel.Transitions)))
     }
 }
 
@@ -714,9 +716,9 @@ private fun InlineTextEditor(clip: Clip, frameWidth: Dp, frameHeight: Dp, onDone
         )
         Box(
             Modifier.align(Alignment.TopEnd).padding(Spacing.sm).size(34.dp).clip(CircleShape).background(ConcatColors.accent)
-                .clickable(onClickLabel = "완료") { onDone(content) },
+                .clickable(onClickLabel = tr("Done")) { onDone(content) },
             contentAlignment = Alignment.Center,
-        ) { ConcatIcon(ConcatIcons.Check, tint = ConcatColors.onAccent, size = 20.dp, label = "완료") }
+        ) { ConcatIcon(ConcatIcons.Check, tint = ConcatColors.onAccent, size = 20.dp, label = tr("Done")) }
     }
 }
 
@@ -726,10 +728,10 @@ private fun RenameDialog(current: String, onDismiss: () -> Unit, onRename: (Stri
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ConcatColors.launchRaised,
-        title = { Text("프로젝트 이름 바꾸기", style = ConcatType.title) },
+        title = { Text(tr("Rename project"), style = ConcatType.title) },
         text = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true) },
-        confirmButton = { TextButton(onClick = { onRename(name) }, enabled = name.isNotBlank()) { Text("이름 바꾸기") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("취소") } },
+        confirmButton = { TextButton(onClick = { onRename(name) }, enabled = name.isNotBlank()) { Text(tr("Rename")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -740,7 +742,7 @@ private fun RenameDialog(current: String, onDismiss: () -> Unit, onRename: (Stri
 @Composable
 private fun SlowerPreviewNote(modifier: Modifier) {
     Text(
-        "이 휴대폰에서는 미리보기가 느린 방식으로 돌아갑니다. 내보내기에는 영향이 없습니다.",
+        tr("Preview runs in a slower mode on this phone. Exports are not affected."),
         modifier = modifier
             .padding(6.dp)
             .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(6.dp))

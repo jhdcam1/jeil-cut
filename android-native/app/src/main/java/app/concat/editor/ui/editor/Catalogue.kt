@@ -3,6 +3,9 @@
 
 package app.concat.editor.ui.editor
 
+import androidx.compose.ui.graphics.asImageBitmap
+import app.concat.editor.tr
+
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -89,7 +93,7 @@ class CatalogueViewModel(application: Application) : AndroidViewModel(applicatio
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                _ui.update { it.copy(loaded = true, error = error.message ?: "목록을 불러오지 못했습니다.") }
+                _ui.update { it.copy(loaded = true, error = error.message ?: tr("The catalogue would not load.")) }
             }
         }
     }
@@ -98,7 +102,7 @@ class CatalogueViewModel(application: Application) : AndroidViewModel(applicatio
 }
 
 /** Which packages a sheet shows, and what it is called. */
-enum class Shelf(val title: String) { Effects("효과"), Filters("필터"), Transitions("전환 효과") }
+enum class Shelf(val title: String) { Effects(tr("Effects")), Filters(tr("Filters")), Transitions(tr("Transitions")) }
 
 /** The package kinds a shelf offers for [clip]. */
 fun Shelf.kinds(clip: Clip?): List<String> = when (this) {
@@ -140,8 +144,8 @@ fun CatalogueSheet(shelf: Shelf, catalogue: CatalogueViewModel, editor: EditorVi
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SheetTitle(shelf.title)
             TabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("둘러보기") })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("조정") }, enabled = clip != null)
+                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(tr("Browse")) })
+                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(tr("Adjust")) }, enabled = clip != null)
             }
             if (tab == 0) {
                 OutlinedTextField(
@@ -152,13 +156,13 @@ fun CatalogueSheet(shelf: Shelf, catalogue: CatalogueViewModel, editor: EditorVi
                     leadingIcon = { Icon(ConcatIcons.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
                     placeholder = { Text("Search ${shelf.title.lowercase()}") },
                 )
-                ChoiceChips(listOf<String?>(null) + categories, category, { it ?: "전체" }) { category = it }
+                ChoiceChips(listOf<String?>(null) + categories, category, { it ?: tr("All") }) { category = it }
                 when {
-                    !state.loaded -> SectionLabel("불러오는 중...")
+                    !state.loaded -> SectionLabel(tr("Loading..."))
                     state.error != null -> SectionLabel(state.error ?: "")
-                    shown.isEmpty() -> SectionLabel("맞는 것이 없습니다.")
+                    shown.isEmpty() -> SectionLabel(tr("Nothing matches."))
                 }
-                if (shelf != Shelf.Transitions && clip == null) SectionLabel("적용할 클립을 먼저 고르세요.")
+                if (shelf != Shelf.Transitions && clip == null) SectionLabel(tr("Select a clip to apply one."))
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(92.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp),
@@ -197,7 +201,22 @@ private fun PackageTile(pkg: PackageInfo, enabled: Boolean, onClick: () -> Unit)
                 .background(Color.hsv(hue, 0.45f, if (enabled) 0.55f else 0.3f)),
             contentAlignment = Alignment.Center,
         ) {
-            Text(pkg.name.take(2), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val card = androidx.compose.runtime.remember(pkg.id) {
+                runCatching {
+                    context.assets.open("cards/" + pkg.id + ".jpg").use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap()
+                }.getOrNull()
+            }
+            if (card != null) {
+                androidx.compose.foundation.Image(
+                    card, contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    alpha = if (enabled) 1f else 0.4f,
+                )
+            } else {
+                Text(pkg.name.take(2), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
         }
         Spacer(Modifier.height(4.dp))
         Text(pkg.name, color = Palette.text, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
@@ -208,7 +227,7 @@ private fun PackageTile(pkg: PackageInfo, enabled: Boolean, onClick: () -> Unit)
 @Composable
 private fun AdjustChain(clip: Clip?, kinds: List<String>, catalogue: CatalogueViewModel, editor: EditorViewModel) {
     if (clip == null) {
-        SectionLabel("조정할 클립을 고르세요.")
+        SectionLabel(tr("Select a clip to adjust what is on it."))
         return
     }
     // (field, index in that chain, link): indices are the chain's own, as updateClip replaces it whole.
@@ -225,7 +244,7 @@ private fun AdjustChain(clip: Clip?, kinds: List<String>, catalogue: CatalogueVi
         }
     }.reversed()
     if (links.isEmpty()) {
-        SectionLabel("아직 적용한 것이 없습니다. 둘러보기에서 고르세요.")
+        SectionLabel(tr("Nothing applied yet: pick one under Browse."))
         return
     }
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -264,10 +283,10 @@ private fun LinkCard(clip: Clip, field: String, index: Int, link: AppliedEffect,
                     send()
                 })
             }
-            if (removable) TextButton(onClick = { editor.removeLink(clip.id, field, index) }) { Text("제거") }
+            if (removable) TextButton(onClick = { editor.removeLink(clip.id, field, index) }) { Text(tr("Remove")) }
         }
         val params = pkg?.params?.filter { it.sliderable && adjustable }.orEmpty()
-        if (params.isEmpty()) SectionLabel(pkg?.description?.ifBlank { null } ?: "조정할 것이 없습니다.")
+        if (params.isEmpty()) SectionLabel(pkg?.description?.ifBlank { null } ?: tr("Nothing to adjust."))
         for (param in params) {
             ParamControl(param, values[param.key] ?: param.default) {
                 values[param.key] = it

@@ -3,6 +3,8 @@
 
 package app.concat.editor.export
 
+import app.concat.editor.tr
+
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -80,7 +82,7 @@ class ExportManager(private val context: Context, private val api: ConcatApi, pr
 
     /** Starts rendering [path] at [preset]; the frame keeps the timeline's shape. */
     suspend fun start(path: String, title: String, width: Int, height: Int, preset: ExportPreset): Result<Unit> {
-        if (_state.value is ExportState.Running) return Result.failure(IllegalStateException("이미 내보내기가 진행 중입니다."))
+        if (_state.value is ExportState.Running) return Result.failure(IllegalStateException(tr("An export is already running.")))
         val (w, h) = sized(width, height, preset.shortSide)
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }
         val safe = title.replace(Regex("[^A-Za-z0-9 _-]"), "_").ifBlank { "Concat" }
@@ -143,7 +145,7 @@ class ExportManager(private val context: Context, private val api: ConcatApi, pr
                 // Before scoped storage the row names its file, which needs
                 // WRITE_EXTERNAL_STORAGE (declared up to API 28).
                 @Suppress("DEPRECATION")
-                val movies = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "JEIL Cut").apply { mkdirs() }
+                val movies = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "JEIL\u0020Cut").apply { mkdirs() }
                 @Suppress("DEPRECATION")
                 put(MediaStore.Video.Media.DATA, File(movies, file.name).absolutePath)
             }
@@ -176,7 +178,7 @@ class ExportManager(private val context: Context, private val api: ConcatApi, pr
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        return Intent.createChooser(send, "영상 공유")
+        return Intent.createChooser(send, tr("Share video"))
     }
 
     private companion object {

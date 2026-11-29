@@ -3,6 +3,8 @@
 
 package app.concat.editor.ui.editor
 
+import app.concat.editor.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,7 +63,7 @@ fun <T> ChoiceChips(options: List<T>, selected: T, label: (T) -> String, onSelec
 fun ModelFacts(model: ModelInfo) {
     model.blurb.ifBlank { null }?.let { Text(it, color = Palette.muted, fontSize = 11.sp) }
     Text(sizeLabel(model.sizeBytes).replaceFirstChar { it.uppercase() }, color = Palette.muted, fontSize = 11.sp)
-    if (model.englishOnly) Text("영어 전용", color = Palette.muted, fontSize = 11.sp)
+    if (model.englishOnly) Text(tr("English only"), color = Palette.muted, fontSize = 11.sp)
 }
 
 @Composable
@@ -73,7 +75,7 @@ fun ModelPicker(
     onDownload: (ModelInfo) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (models.isEmpty()) SectionLabel("받을 수 있는 모델이 없습니다.")
+        if (models.isEmpty()) SectionLabel(tr("No models on offer."))
         for (model in models) {
             val picked = model.id == selected
             val downloading = downloads[model.id]
@@ -92,11 +94,11 @@ fun ModelPicker(
                     Spacer(Modifier.width(8.dp))
                     when {
                         downloading != null -> Text(
-                            if (downloading.unpacking) "압축 푸는 중" else "${(downloading.fraction * 100).toInt()}%",
+                            if (downloading.unpacking) tr("Unpacking") else "${(downloading.fraction * 100).toInt()}%",
                             color = Palette.accent,
                             fontSize = 12.sp,
                         )
-                        !model.downloaded -> OutlinedButton(onClick = { onDownload(model) }) { Text("내려받기") }
+                        !model.downloaded -> OutlinedButton(onClick = { onDownload(model) }) { Text(tr("Download")) }
                         picked -> app.concat.editor.ui.components.ConcatIcon(app.concat.editor.ui.icons.ConcatIcons.Check, tint = Palette.accent, size = 20.dp)
                     }
                 }

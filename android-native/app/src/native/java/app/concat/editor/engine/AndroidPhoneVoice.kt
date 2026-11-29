@@ -3,6 +3,8 @@
 
 package app.concat.editor.engine
 
+import app.concat.editor.tr
+
 import android.content.Context
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -18,7 +20,7 @@ import uniffi.concat_mobile.PhoneVoice
 import uniffi.concat_mobile.setPhoneVoice
 
 /**
- * The phone's own text-to-speech as read aloud's "휴대폰 음성". The engine
+ * The phone's own text-to-speech as read aloud's tr("Phone voice"). The engine
  * calls [say] on one of its worker threads, a piece of the text at a time,
  * and joins the WAVs it writes. Handed to the engine only once the phone's
  * engine has started, so a phone without one never lists a voice that

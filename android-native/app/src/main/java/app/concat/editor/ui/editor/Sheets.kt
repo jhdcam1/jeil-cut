@@ -3,6 +3,8 @@
 
 package app.concat.editor.ui.editor
 
+import app.concat.editor.tr
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -84,35 +86,35 @@ fun ExportSheet(model: EditorViewModel, onDismiss: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when (val now = state) {
                 ExportState.Idle -> {
-                    Text("내보내기", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    Text(tr("Export"), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (option in EXPORT_PRESETS) {
                             FilterChip(selected = option == preset, onClick = { preset = option }, label = { Text(option.label) })
                         }
                     }
                     Text("H.264, quality ${preset.crf}, ${preset.preset}", color = Palette.muted, fontSize = 12.sp)
-                    Button(onClick = ::start, modifier = Modifier.fillMaxWidth()) { Text("내보내기") }
+                    Button(onClick = ::start, modifier = Modifier.fillMaxWidth()) { Text(tr("Export")) }
                 }
                 is ExportState.Running -> {
                     Text("Exporting ${now.title}", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     LinearProgressIndicator(progress = { now.fraction }, modifier = Modifier.fillMaxWidth())
                     Text("${(now.fraction * 100).toInt()}% - ${now.stage}", color = Palette.muted, fontSize = 12.sp)
-                    Text("앱을 나가도 계속 진행됩니다.", color = Palette.muted, fontSize = 12.sp)
-                    OutlinedButton(onClick = model.exports::cancel, modifier = Modifier.fillMaxWidth()) { Text("취소") }
+                    Text(tr("It carries on if you leave the app."), color = Palette.muted, fontSize = 12.sp)
+                    OutlinedButton(onClick = model.exports::cancel, modifier = Modifier.fillMaxWidth()) { Text(tr("Cancel")) }
                 }
                 is ExportState.Done -> {
-                    Text("내보냈습니다", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                    Text(now.note ?: "동영상/JEIL Cut 폴더에 저장했습니다", color = Palette.muted, fontSize = 12.sp)
+                    Text(tr("Exported"), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    Text(now.note ?: tr("Saved to Movies/JEIL Cut"), color = Palette.muted, fontSize = 12.sp)
                     Button(
                         onClick = { context.startActivity(model.exports.shareIntent(now)) },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("공유") }
-                    OutlinedButton(onClick = close, modifier = Modifier.fillMaxWidth()) { Text("완료") }
+                    ) { Text(tr("Share")) }
+                    OutlinedButton(onClick = close, modifier = Modifier.fillMaxWidth()) { Text(tr("Done")) }
                 }
                 is ExportState.Failed -> {
-                    Text(if (now.cancelled) "내보내기 취소됨" else "내보내기 실패", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    Text(if (now.cancelled) tr("Export cancelled") else tr("Export failed"), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     if (!now.cancelled) Text(now.message, color = Palette.muted, fontSize = 12.sp)
-                    Button(onClick = { model.exports.dismiss() }, modifier = Modifier.fillMaxWidth()) { Text("프리셋으로 돌아가기") }
+                    Button(onClick = { model.exports.dismiss() }, modifier = Modifier.fillMaxWidth()) { Text(tr("Back to presets")) }
                 }
             }
             Spacer(Modifier.height(8.dp).navigationBarsPadding())

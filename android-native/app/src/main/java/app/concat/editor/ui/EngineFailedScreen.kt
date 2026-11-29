@@ -3,6 +3,8 @@
 
 package app.concat.editor.ui
 
+import app.concat.editor.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,7 +32,7 @@ fun EngineFailedScreen(failure: Throwable) {
             .padding(Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text("제일 컷을 시작할 수 없습니다", style = ConcatType.display, color = ConcatColors.fg)
+        Text(tr("JEIL Cut can't start"), style = ConcatType.display, color = ConcatColors.fg)
         Text(
             failure.message ?: failure.javaClass.simpleName,
             style = ConcatType.body,

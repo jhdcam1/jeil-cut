@@ -3,6 +3,8 @@
 
 package app.concat.editor.ui.editor
 
+import app.concat.editor.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -79,9 +81,9 @@ private val SPEEDS = listOf(0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0)
 fun SpeedPanel(clip: Clip, onApply: (Double) -> Unit, onClose: () -> Unit) {
     // The rail is log2 of the speed, so 1x sits in the middle.
     var rail by remember(clip.id) { mutableFloatStateOf(log2(clip.speed).toFloat()) }
-    ToolPanel("속도", onClose = onClose, onConfirm = onClose) {
+    ToolPanel(tr("Speed"), onClose = onClose, onConfirm = onClose) {
         ValueSlider(
-            "속도",
+            tr("Speed"),
             rail,
             log2(0.1).toFloat()..log2(10.0).toFloat(),
             { "%.2fx".format(2.0.pow(it.toDouble())) },
@@ -111,8 +113,8 @@ private fun roundSpeed(value: Double) = (value * 100).toInt() / 100.0
 @Composable
 fun VolumePanel(clip: Clip, onApply: (Double) -> Unit, onMute: () -> Unit, onClose: () -> Unit) {
     var value by remember(clip.id) { mutableFloatStateOf(clip.volume.toFloat()) }
-    ToolPanel("볼륨", onClose = onClose, onConfirm = onClose) {
-        ValueSlider("볼륨", value, 0f..2f, { "${(it * 100).toInt()}%" }, onChange = { value = it }, onDone = { onApply(value.toDouble()) })
+    ToolPanel(tr("Volume"), onClose = onClose, onConfirm = onClose) {
+        ValueSlider(tr("Volume"), value, 0f..2f, { "${(it * 100).toInt()}%" }, onChange = { value = it }, onDone = { onApply(value.toDouble()) })
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             for (preset in listOf(0.0, 0.5, 1.0, 1.5, 2.0)) {
                 ChoiceChip("${(preset * 100).toInt()}%", selected = abs(clip.volume - preset) < 1e-3, onClick = {
@@ -122,7 +124,7 @@ fun VolumePanel(clip: Clip, onApply: (Double) -> Unit, onMute: () -> Unit, onClo
             }
         }
         if (clip.kind == ClipKind.Video) {
-            ChoiceChip(if (clip.muted) "음소거됨: 누르면 소리 켜짐" else "이 클립 음소거", selected = clip.muted, onClick = onMute)
+            ChoiceChip(if (clip.muted) tr("Muted: tap for sound") else tr("Mute this clip"), selected = clip.muted, onClick = onMute)
         }
     }
 }
@@ -131,8 +133,8 @@ fun VolumePanel(clip: Clip, onApply: (Double) -> Unit, onMute: () -> Unit, onClo
 @Composable
 fun OpacityPanel(clip: Clip, onApply: (Double) -> Unit, onClose: () -> Unit) {
     var value by remember(clip.id) { mutableFloatStateOf(clip.opacity.toFloat()) }
-    ToolPanel("불투명도", onClose = onClose, onConfirm = onClose) {
-        ValueSlider("불투명도", value, 0f..1f, { "${(it * 100).toInt()}%" }, onChange = { value = it }, onDone = { onApply(value.toDouble()) })
+    ToolPanel(tr("Opacity"), onClose = onClose, onConfirm = onClose) {
+        ValueSlider(tr("Opacity"), value, 0f..1f, { "${(it * 100).toInt()}%" }, onChange = { value = it }, onDone = { onApply(value.toDouble()) })
     }
 }
 
@@ -142,9 +144,9 @@ fun FadePanel(clip: Clip, onApply: (Double, Double) -> Unit, onClose: () -> Unit
     val most = (clip.duration / 2).coerceIn(0.1, 5.0).toFloat()
     var fadeIn by remember(clip.id) { mutableFloatStateOf(clip.fadeIn.toFloat().coerceAtMost(most)) }
     var fadeOut by remember(clip.id) { mutableFloatStateOf(clip.fadeOut.toFloat().coerceAtMost(most)) }
-    ToolPanel("페이드", onClose = onClose, onConfirm = onClose) {
-        ValueSlider("페이드 인", fadeIn, 0f..most, { "%.1fs".format(it) }, onChange = { fadeIn = it }, onDone = { onApply(fadeIn.toDouble(), fadeOut.toDouble()) })
-        ValueSlider("페이드 아웃", fadeOut, 0f..most, { "%.1fs".format(it) }, onChange = { fadeOut = it }, onDone = { onApply(fadeIn.toDouble(), fadeOut.toDouble()) })
+    ToolPanel(tr("Fade"), onClose = onClose, onConfirm = onClose) {
+        ValueSlider(tr("Fade in"), fadeIn, 0f..most, { "%.1fs".format(it) }, onChange = { fadeIn = it }, onDone = { onApply(fadeIn.toDouble(), fadeOut.toDouble()) })
+        ValueSlider(tr("Fade out"), fadeOut, 0f..most, { "%.1fs".format(it) }, onChange = { fadeOut = it }, onDone = { onApply(fadeIn.toDouble(), fadeOut.toDouble()) })
     }
 }
 
@@ -180,8 +182,8 @@ fun TextPanel(
         onClose()
     }
 
-    ToolPanel(if (existing == null) "텍스트 추가" else if (caption) "자막" else "텍스트", onClose = onClose, onConfirm = ::save) {
-        if (caption) PanelLabel("글자는 이 자막만, 모양은 모든 자막에 적용됩니다.")
+    ToolPanel(if (existing == null) tr("Add text") else if (caption) tr("Caption") else tr("Text"), onClose = onClose, onConfirm = ::save) {
+        if (caption) PanelLabel(tr("The words are this caption's; the look changes every caption."))
         BasicTextField(
             value = content,
             onValueChange = { content = it },
@@ -195,17 +197,17 @@ fun TextPanel(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(Radii.md)).background(ConcatColors.launchField)
                         .padding(horizontal = Spacing.md, vertical = 10.dp),
                 ) {
-                    if (content.isEmpty()) Text("텍스트 입력", style = ConcatType.title, color = ConcatColors.fgDim)
+                    if (content.isEmpty()) Text(tr("Enter text"), style = ConcatType.title, color = ConcatColors.fgDim)
                     field()
                 }
             },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            ChoiceChip("보통", selected = weight < 600, onClick = { weight = 400.0 })
-            ChoiceChip("굵게", selected = weight >= 600 && weight < 800, onClick = { weight = 700.0 })
-            ChoiceChip("검정", selected = weight >= 800, onClick = { weight = 900.0 })
+            ChoiceChip(tr("Regular"), selected = weight < 600, onClick = { weight = 400.0 })
+            ChoiceChip(tr("Bold"), selected = weight >= 600 && weight < 800, onClick = { weight = 700.0 })
+            ChoiceChip(tr("Black"), selected = weight >= 800, onClick = { weight = 900.0 })
         }
-        ValueSlider("크기", size, 0.03f..0.2f, { "${(it * 100).toInt()}" }, onChange = { size = it })
+        ValueSlider(tr("Size"), size, 0.03f..0.2f, { "${(it * 100).toInt()}" }, onChange = { size = it })
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for (hex in TEXT_COLOURS) {
                 val picked = hex.equals(colour, ignoreCase = true)
@@ -224,8 +226,8 @@ fun TextPanel(
 
 /**
  * Effects, filters or transitions as a row of tiles over the clip:
- * "없음" first, a tap applies, and the newest of this shelf's links
- * gets its strength slider beneath. "전체" opens the full catalogue sheet
+ * tr("None") first, a tap applies, and the newest of this shelf's links
+ * gets its strength slider beneath. tr("All") opens the full catalogue sheet
  * with search, categories and every knob.
  */
 @Composable
@@ -258,13 +260,13 @@ fun PackagePanel(
         shelf.title,
         onClose = onClose,
         onConfirm = onClose,
-        actions = { GhostButton("전체", onMore, icon = ConcatIcons.Search, height = 32.dp, modifier = Modifier.padding(end = Spacing.sm)) },
+        actions = { GhostButton(tr("All"), onMore, icon = ConcatIcons.Search, height = 32.dp, modifier = Modifier.padding(end = Spacing.sm)) },
         padding = androidx.compose.foundation.layout.PaddingValues(vertical = Spacing.xs),
     ) {
         when {
-            !state.loaded -> PanelLabel("불러오는 중...", Modifier.padding(horizontal = Spacing.lg))
+            !state.loaded -> PanelLabel(tr("Loading..."), Modifier.padding(horizontal = Spacing.lg))
             state.error != null -> PanelLabel(state.error ?: "", Modifier.padding(horizontal = Spacing.lg))
-            clip == null && shelf != Shelf.Transitions -> PanelLabel("적용할 클립을 먼저 고르세요.", Modifier.padding(horizontal = Spacing.lg))
+            clip == null && shelf != Shelf.Transitions -> PanelLabel(tr("Select a clip to apply one."), Modifier.padding(horizontal = Spacing.lg))
         }
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -273,7 +275,8 @@ fun PackagePanel(
             if (shelf != Shelf.Transitions) {
                 item(key = "none") {
                     PackageTileSmall(
-                        name = "없음",
+                        name = tr("None"),
+                        id = null,
                         tint = null,
                         selected = links.isEmpty(),
                         enabled = clip != null && links.isNotEmpty(),
@@ -285,6 +288,7 @@ fun PackagePanel(
             items(offered, key = { it.id }) { pkg ->
                 PackageTileSmall(
                     name = pkg.name,
+                    id = pkg.id,
                     tint = tileColour(pkg),
                     selected = pkg.id in applied,
                     enabled = clip != null || shelf == Shelf.Transitions,
@@ -336,7 +340,8 @@ private fun tileColour(pkg: PackageInfo): Brush {
 }
 
 @Composable
-private fun PackageTileSmall(name: String, tint: Brush?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun PackageTileSmall(name: String, id: String?, tint: Brush?, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val card = rememberEffectCard(id)
     Column(Modifier.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         val shape = RoundedCornerShape(Radii.md)
         Box(
@@ -346,6 +351,10 @@ private fun PackageTileSmall(name: String, tint: Brush?, selected: Boolean, enab
                 .clickable(enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
+            if (card != null) {
+                androidx.compose.foundation.Image(card, contentDescription = null, modifier = Modifier.matchParentSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            }
             if (tint == null) {
                 ConcatIcon(ConcatIcons.EyeOff, tint = ConcatColors.fgMuted, size = 22.dp)
             } else if (selected) {
@@ -378,7 +387,7 @@ enum class AspectChoice(val label: String, val width: Int, val height: Int) {
 
 @Composable
 fun AspectPanel(view: ProjectView, onPick: (AspectChoice) -> Unit, onClose: () -> Unit) {
-    ToolPanel("화면 비율", onClose = onClose, onConfirm = onClose) {
+    ToolPanel(tr("Aspect ratio"), onClose = onClose, onConfirm = onClose) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             for (choice in AspectChoice.entries) {
                 val picked = view.width * choice.height == view.height * choice.width
@@ -407,14 +416,14 @@ private val BACKGROUNDS = listOf("#000000", "#ffffff", "#1e1e22", "#cbf53f", "#f
 
 @Composable
 fun BackgroundPanel(onPick: (JSONObject) -> Unit, onClose: () -> Unit) {
-    ToolPanel("배경", onClose = onClose, onConfirm = onClose) {
-        PanelLabel("화면이 다 채워지지 않는 곳, 메인 트랙 뒤에 깔립니다.")
+    ToolPanel(tr("Background"), onClose = onClose, onConfirm = onClose) {
+        PanelLabel(tr("Behind the main track, where the picture does not fill the frame."))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Box(
                 Modifier.size(40.dp).clip(RoundedCornerShape(Radii.sm)).background(ConcatColors.raised)
                     .clickable { onPick(JSONObject().put("kind", "blur").put("amount", 0.6)) },
                 contentAlignment = Alignment.Center,
-            ) { Text("흐림", style = ConcatType.caption, color = ConcatColors.fg) }
+            ) { Text(tr("Blur"), style = ConcatType.caption, color = ConcatColors.fg) }
             for (hex in BACKGROUNDS) {
                 Box(
                     Modifier.size(40.dp).clip(RoundedCornerShape(Radii.sm)).background(colourOf(hex))

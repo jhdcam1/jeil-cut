@@ -17,6 +17,19 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import app.concat.editor.ads.JeilAds
+import app.concat.editor.ads.JeilBanner
 import app.concat.editor.engine.Wakefulness
 import app.concat.editor.ui.EngineFailedScreen
 import app.concat.editor.ui.editor.EditorScreen
@@ -43,6 +56,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         Smoke.run(concat)
+        JeilAds.start(this)
         // The screen stays on while the engine runs a job (#695).
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -64,23 +78,33 @@ class MainActivity : ComponentActivity() {
                 var settings by rememberSaveable { mutableStateOf(false) }
                 val path = open
                 if (path == null && settings) {
-                    SettingsScreen(onBack = { settings = false })
+                    WithBanner { SettingsScreen(onBack = { settings = false }) }
                 } else if (path == null) {
-                    ProjectsScreen(
+                    WithBanner { ProjectsScreen(
                         onOpen = { project, startTool ->
                             session += 1
                             tool = startTool
                             open = project
                         },
                         onSettings = { settings = true },
-                    )
+                    ) }
                 } else {
                     EditorScreen(path, session, onClosed = {
+                        JeilAds.onEditorClosed(this@MainActivity)
                         open = null
                         tool = null
                     }, startTool = tool)
                 }
             }
         }
+    }
+}
+
+/** 목록·설정 화면 아래에 무료판 배너를 붙인다. */
+@Composable
+private fun WithBanner(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
+        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { content() }
+        JeilBanner(Modifier.navigationBarsPadding())
     }
 }

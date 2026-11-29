@@ -43,6 +43,14 @@ android {
         // CI's emulator build only (-Psmoke=true): exports a pushed clip on
         // launch, see Smoke.kt. The APK that ships never carries it.
         buildConfigField("boolean", "SMOKE", (findProperty("smoke") == "true").toString())
+        // AdMob: 실제 ID는 -PadmobApp=… -PadmobBanner=… -PadmobInterstitial=… 로 넣는다.
+        // 없으면 구글 시험용 ID(시험 광고만 나옴).
+        val admobApp = findProperty("admobApp") as String? ?: "ca-app-pub-3940256099942544~3347511713"
+        val admobBanner = findProperty("admobBanner") as String? ?: "ca-app-pub-3940256099942544/9214589741"
+        val admobInterstitial = findProperty("admobInterstitial") as String? ?: "ca-app-pub-3940256099942544/1033173712"
+        manifestPlaceholders["admobAppId"] = admobApp
+        buildConfigField("String", "ADMOB_BANNER", "\"$admobBanner\"")
+        buildConfigField("String", "ADMOB_INTERSTITIAL", "\"$admobInterstitial\"")
     }
 
     buildTypes {
@@ -90,6 +98,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     // UniFFI's Kotlin calls the engine through JNA.
     implementation("net.java.dev.jna:jna:5.15.0@aar")
+    // 제일 컷 무료판 광고와 광고 동의.
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation("com.google.android.ump:user-messaging-platform:3.1.0")
 }
 
 // A release build without the engine would run on the in-memory stand-in,

@@ -32,14 +32,14 @@ import app.concat.editor.api.ClipKind
 
 /** Surfaces, text, accent and status: dark.slint's values. */
 object ConcatColors {
-    val page = Color(0xFF0E0E10)
-    val launchPanel = Color(0xFF161619)
-    val launchRaised = Color(0xFF1E1E22)
+    val page = Color(0xFF050506)
+    val launchPanel = Color(0xFF0F0F11)
+    val launchRaised = Color(0xFF17171A)
     val launchField = Color(0xFF26262B)
     val fieldActive = Color(0xFF313138)
-    val panel = Color(0xFF212123)
-    val raised = Color(0xFF2B2B2E)
-    val well = Color(0xFF19191B)
+    val panel = Color(0xFF141416)
+    val raised = Color(0xFF1F1F23)
+    val well = Color(0xFF0C0C0E)
     val line = Color(0x1AFFFFFF)
     val lineStrong = Color(0x33FFFFFF)
 
@@ -48,11 +48,11 @@ object ConcatColors {
     val fgDim = Color(0xFF6E6E73)
     val fgHot = Color(0xFFFFFFFF)
 
-    val accent = Color(0xFFCBF53F)
-    val accentHover = Color(0xFFD9FF63)
-    val accentSoft = Color(0x33CBF53F)
+    val accent = Color(0xFFD4AF6A)
+    val accentHover = Color(0xFFE6C887)
+    val accentSoft = Color(0x33D4AF6A)
     /** Ink on the accent: text and icons on a lime button. */
-    val onAccent = Color(0xFF15220A)
+    val onAccent = Color(0xFF1A1408)
 
     val green = Color(0xFF30D158)
     val warn = Color(0xFFFFB340)

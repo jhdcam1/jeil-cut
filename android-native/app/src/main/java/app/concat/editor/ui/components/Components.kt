@@ -3,6 +3,8 @@
 
 package app.concat.editor.ui.components
 
+import app.concat.editor.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -214,7 +216,7 @@ fun ToolPanel(
             Modifier.fillMaxWidth().height(44.dp).padding(horizontal = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconAction(ConcatIcons.Close, "닫기", onClose, size = 20.dp)
+            IconAction(ConcatIcons.Close, tr("Close"), onClose, size = 20.dp)
             Text(
                 title,
                 style = ConcatType.heading,
@@ -227,9 +229,9 @@ fun ToolPanel(
             if (onConfirm != null) {
                 Box(
                     Modifier.padding(end = Spacing.xs).size(34.dp).clip(CircleShape).background(ConcatColors.accent)
-                        .clickable(role = Role.Button, onClickLabel = "완료", onClick = onConfirm),
+                        .clickable(role = Role.Button, onClickLabel = tr("Done"), onClick = onConfirm),
                     contentAlignment = Alignment.Center,
-                ) { ConcatIcon(ConcatIcons.Check, tint = ConcatColors.onAccent, size = 20.dp, label = "완료") }
+                ) { ConcatIcon(ConcatIcons.Check, tint = ConcatColors.onAccent, size = 20.dp, label = tr("Done")) }
             }
         }
         // Weighted, so a body taller than the room left scrolls (or clips)

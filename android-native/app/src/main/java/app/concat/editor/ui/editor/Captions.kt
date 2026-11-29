@@ -3,6 +3,8 @@
 
 package app.concat.editor.ui.editor
 
+import app.concat.editor.tr
+
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,9 +57,9 @@ import org.json.JSONObject
 
 /** The languages offered; null is "find it by ear". */
 val CAPTION_LANGUAGES: List<Pair<String?, String>> = listOf(
-    null to "자동", "en" to "영어", "es" to "스페인어", "fr" to "프랑스어", "de" to "독일어",
-    "pt" to "포르투갈어", "it" to "이탈리아어", "nl" to "네덜란드어", "ar" to "아랍어", "hi" to "힌디어",
-    "ur" to "우르두어", "tr" to "터키어", "ru" to "러시아어", "ja" to "일본어", "ko" to "한국어", "zh" to "중국어",
+    null to tr("Auto"), "en" to tr("English"), "es" to tr("Spanish"), "fr" to tr("French"), "de" to tr("German"),
+    "pt" to tr("Portuguese"), "it" to tr("Italian"), "nl" to tr("Dutch"), "ar" to tr("Arabic"), "hi" to tr("Hindi"),
+    "ur" to tr("Urdu"), "tr" to tr("Turkish"), "ru" to tr("Russian"), "ja" to tr("Japanese"), "ko" to tr("Korean"), "zh" to tr("Chinese"),
 )
 
 enum class CaptionsStep { Setup, Hearing, Review }
@@ -101,7 +103,7 @@ class CaptionsViewModel(application: Application, private val path: String) : An
                     it.copy(
                         step = if (segments.isEmpty()) CaptionsStep.Setup else CaptionsStep.Review,
                         segments = segments,
-                        error = if (segments.isEmpty()) "그 클립에는 말소리가 없습니다." else null,
+                        error = if (segments.isEmpty()) tr("Nothing was said in that clip.") else null,
                     )
                 }
             }
@@ -132,7 +134,7 @@ class CaptionsViewModel(application: Application, private val path: String) : An
                 throw error
             } catch (error: Exception) {
                 tracker.stop()
-                _ui.update { it.copy(step = CaptionsStep.Setup, error = error.message ?: "자막 만들기를 시작하지 못했습니다.") }
+                _ui.update { it.copy(step = CaptionsStep.Setup, error = error.message ?: tr("Captions did not start.")) }
             }
         }
     }
@@ -166,7 +168,7 @@ class CaptionsViewModel(application: Application, private val path: String) : An
         val clip = now.clipId ?: return
         val segments = now.segments.filter { it.text.isNotBlank() }
         if (segments.isEmpty()) return
-        editor.edit("자막") { api.captionsPlace(path, clip, segments, now.placement, now.size) }
+        editor.edit(tr("Captions")) { api.captionsPlace(path, clip, segments, now.placement, now.size) }
         _ui.update { it.copy(step = CaptionsStep.Setup, segments = emptyList()) }
         done()
     }
@@ -193,7 +195,7 @@ fun CaptionsSheet(captions: CaptionsViewModel, editor: EditorViewModel, preferCl
         }
     }
 
-    ToolPanel("자동 자막", onClose = onDismiss, scroll = false, padding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+    ToolPanel(tr("Auto captions"), onClose = onDismiss, scroll = false, padding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).imePadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -205,37 +207,37 @@ fun CaptionsSheet(captions: CaptionsViewModel, editor: EditorViewModel, preferCl
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (sound.isEmpty()) {
-                        SectionLabel("말소리가 있는 영상이나 소리를 먼저 넣으세요.")
+                        SectionLabel(tr("Add a video or a sound with speech in it first."))
                     } else {
-                        SectionLabel("클립")
+                        SectionLabel(tr("Clip"))
                         ChoiceChips(sound.map { it.id }, ui.clipId ?: "", { id ->
                             val clip = sound.first { it.id == id }
                             "${clip.name.ifBlank { clip.kind.name }.take(18)} at ${timecode(clip.start, view?.fps ?: 30.0)}"
                         }, captions::chooseClip)
                     }
-                    SectionLabel("음성 인식 모델")
+                    SectionLabel(tr("Speech model"))
                     ModelPicker(models.info.transcribers, ui.model, models.downloads, { captions.chooseModel(it.id) }, store::download)
                     val englishOnly = models.info.transcribers.firstOrNull { it.id == ui.model }?.englishOnly == true
                     if (!englishOnly) {
-                        SectionLabel("언어")
+                        SectionLabel(tr("Language"))
                         ChoiceChips(CAPTION_LANGUAGES, CAPTION_LANGUAGES.first { it.first == ui.language }, { it.second }) {
                             captions.chooseLanguage(it.first)
                         }
                     }
-                    SectionLabel("위치")
+                    SectionLabel(tr("Placement"))
                     ChoiceChips(listOf("top", "middle", "bottom"), ui.placement, { it.replaceFirstChar(Char::uppercase) }, captions::choosePlacement)
-                    SectionLabel("크기")
+                    SectionLabel(tr("Size"))
                     ChoiceChips(listOf("small", "medium", "large"), ui.size, { it.replaceFirstChar(Char::uppercase) }, captions::chooseSize)
                     Button(
                         onClick = captions::transcribe,
                         enabled = ui.clipId != null && models.info.transcribers.any { it.id == ui.model && it.downloaded },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("받아쓰기") }
+                    ) { Text(tr("Transcribe")) }
                 }
                 CaptionsStep.Hearing -> {
                     JobProgress(ui.stage, ui.fraction)
-                    SectionLabel("이 창을 닫아도 계속 진행됩니다.")
-                    OutlinedButton(onClick = captions::cancel, modifier = Modifier.fillMaxWidth()) { Text("취소") }
+                    SectionLabel(tr("It carries on if you close this panel."))
+                    OutlinedButton(onClick = captions::cancel, modifier = Modifier.fillMaxWidth()) { Text(tr("Cancel")) }
                 }
                 CaptionsStep.Review -> {
                     SectionLabel("${ui.segments.size} lines heard. Correct any before placing them.")
@@ -259,12 +261,12 @@ fun CaptionsSheet(captions: CaptionsViewModel, editor: EditorViewModel, preferCl
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = captions::discard, modifier = Modifier.weight(1f)) { Text("버리기") }
+                        OutlinedButton(onClick = captions::discard, modifier = Modifier.weight(1f)) { Text(tr("Discard")) }
                         Button(
                             onClick = { captions.place(editor, onDismiss) },
                             enabled = ui.segments.any { it.text.isNotBlank() },
                             modifier = Modifier.weight(1f),
-                        ) { Text("넣기") }
+                        ) { Text(tr("Place")) }
                     }
                 }
             }

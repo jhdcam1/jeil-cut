@@ -3,6 +3,8 @@
 
 package app.concat.editor.ui.editor
 
+import app.concat.editor.tr
+
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -45,7 +47,7 @@ fun CoverPanel(
     onReset: () -> Unit,
     onClose: () -> Unit,
 ) {
-    ToolPanel("표지", onClose = onClose, onConfirm = onClose) {
+    ToolPanel(tr("Cover"), onClose = onClose, onConfirm = onClose) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(72.dp).clip(RoundedCornerShape(Radii.sm)).background(ConcatColors.raised),
@@ -53,16 +55,16 @@ fun CoverPanel(
             ) {
                 val image = remember(cover) { cover?.asImageBitmap() }
                 if (image != null) {
-                    Image(image, contentDescription = "표지", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    Image(image, contentDescription = tr("The cover"), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 }
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                PanelLabel(if (named) "프로젝트 카드에 보입니다." else "직접 고르기 전까지는 앞부분 장면을 씁니다.")
+                PanelLabel(if (named) tr("Shown on the project's card.") else tr("A frame early in the edit, until you choose one."))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    AccentButton("이 장면", onFrame, icon = ConcatIcons.Frame)
-                    GhostButton("사진에서", onPicture, icon = ConcatIcons.Image)
+                    AccentButton(tr("This frame"), onFrame, icon = ConcatIcons.Frame)
+                    GhostButton(tr("From photos"), onPicture, icon = ConcatIcons.Image)
                 }
-                if (named) GhostButton("편집 설정 사용", onReset, icon = ConcatIcons.Reset)
+                if (named) GhostButton(tr("Use the edit's"), onReset, icon = ConcatIcons.Reset)
             }
         }
     }
