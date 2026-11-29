@@ -24,6 +24,12 @@ elif arg == '--sub':
         if l and H * 0.40 < y < H * 0.93 and len(l) < 20 and l not in ('편집','오디오','텍스트','스티커','오버레이','효과','필터'):
             print(f'{l}|{x}|{y}'); seen += 1
             if seen >= 2: break
+elif arg == '--panel':
+    skip = {'편집','오디오','텍스트','스티커','오버레이','효과','필터','닫기','완료','재생','뒤로','전체','모두'}
+    for l, x, y, *_ in ns:
+        if l and H * 0.62 < y < H * 0.92 and len(l) < 24 and l not in skip and ':' not in l:
+            print(f'{l}|{x}|{y}'); sys.exit(0)
+    sys.exit(1)
 elif arg == '--is-editor':
     labels = ' '.join(n[0] for n in ns)
     sys.exit(0 if ('smoke' not in labels or len([n for n in ns if n[2] > H*0.7 and n[0]]) > 3) and '새 프로젝트' not in labels else 1)

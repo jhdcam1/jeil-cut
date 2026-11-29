@@ -23,46 +23,33 @@ sleep 3
 A shell rm /sdcard/Android/data/$P/files/smoke-export.mp4
 A shell am force-stop $P; sleep 2
 dump() { A shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; A pull /sdcard/ui.xml "$1" >/dev/null 2>&1; }
-shot() { sleep ${2:-2}; A exec-out screencap -p > $O/$1.png; dump $O/$1.xml; }
+shot() { sleep ${2:-2}; A exec-out screencap -p > $O/$1.png; dump $O/$1.xml; echo "$1" >> $O/index.txt; }
 tap() { A shell input tap $1 $2; }
-tapt() { dump /tmp/t.xml; python3 scripts/ci/jeil-tap.py /tmp/t.xml "$1" && tap $(cat /tmp/xy); }
-open_editor() {
+tapt() { dump /tmp/t.xml; python3 scripts/ci/jeil-tap.py /tmp/t.xml "$1" && tap $(cat /tmp/xy); sleep ${2:-2}; }
+panel() { dump /tmp/t.xml; python3 scripts/ci/jeil-tap.py /tmp/t.xml --panel > /tmp/p.txt && cat /tmp/p.txt && IFS='|' read -r PL PX PY < /tmp/p.txt && tap $PX $PY; sleep 3; }
+home() {
+  A shell am force-stop com.google.android.providers.media.module; A shell am force-stop com.android.providers.media.module
   A shell am force-stop $P; A shell monkey -p $P -c android.intent.category.LAUNCHER 1; sleep 6
-  tapt "smoke"; sleep 8
-  # move the playhead into the clip so the preview shows a picture
-  tap 700 1900; sleep 1; A shell input swipe 800 1900 300 1900 600; sleep 4
 }
-A shell monkey -p $P -c android.intent.category.LAUNCHER 1
-shot 01-home 6
-tapt "자동 자막"; shot 04-captions 4; A shell input keyevent KEYCODE_BACK; sleep 2
-tapt "텍스트 음성 변환"; shot 05-tts 4; A shell input keyevent KEYCODE_BACK; sleep 2
-tapt "새 프로젝트"; shot 06-newproject 4; A shell input keyevent KEYCODE_BACK; sleep 2
-open_editor; shot 10-editor 3
-tapt "1080P"; shot 11-resolution 2; A shell input keyevent KEYCODE_BACK; sleep 1
-tapt "내보내기"; shot 12-export 3; A shell input keyevent KEYCODE_BACK; sleep 1
-python3 scripts/ci/jeil-tap.py $O/10-editor.xml --list > $O/tools.txt
-mapfile -t TOOLS < $O/tools.txt
-n=20
-for line in "${TOOLS[@]}"; do
-  IFS='|' read -r label x y <<< "$line"
-  [ -z "$label" ] && continue
-  open_editor
-  tap $x $y
-  name="$n-tool"
-  shot "$name" 4
-  echo "$name $label" >> $O/index.txt
-  # first two labelled items of the panel that opened
-  python3 scripts/ci/jeil-tap.py $O/$name.xml --sub > /tmp/sub.txt || true
-  k=0
-  mapfile -t SUBS < /tmp/sub.txt
-  for s in "${SUBS[@]:0:2}"; do
-    IFS='|' read -r sl sx sy <<< "$s"
-    tap $sx $sy; shot "$name-$k" 4; echo "$name-$k $label > $sl" >> $O/index.txt
-    k=$((k+1))
-  done
-  n=$((n+1))
-done
-A shell am force-stop $P; A shell monkey -p $P -c android.intent.category.LAUNCHER 1; sleep 5
-tap 970 230; shot 90-settings 3
+editor() { home; tapt "smoke" 8; A shell input swipe 800 1900 400 1900 600; sleep 3; }
+editor; tap 935 2282; shot 30-effects 6
+panel; shot 31-effect-on 4
+[ -n "$PX" ] && tap $PX $PY; shot 32-effect-off 4
+editor; A shell input swipe 900 2282 300 2282 500; sleep 1; tapt "필터"; shot 33-filters 6
+panel; shot 34-filter-on 4
+editor; tapt "편집"; tapt "속도"; shot 35-speed 3
+editor; tapt "편집"; tapt "페이드"; shot 36-fade 3
+editor; tapt "편집"; tapt "볼륨"; shot 37-volume 3
+editor; tapt "오디오"; tapt "텍스트 음성 변환"; shot 38-tts 4
+editor; tapt "오디오"; tapt "효과음"; shot 39-sfx 5
+editor; tapt "텍스트"; tapt "텍스트 추가"; shot 40-text 4
+A shell input keyevent KEYCODE_BACK; sleep 1; shot 40-text-b 2
+editor; tapt "텍스트"; tapt "자동 자막"; shot 41-autocap 4
+editor; tap 950 191; sleep 2; shot 42-export-sheet 1
+tap 540 2180; shot 43-exporting 5
+for i in $(seq 1 120); do dump /tmp/t.xml; grep -q "공유\|저장됨\|완료" /tmp/t.xml && break; sleep 2; done
+shot 44-exported 2
+home; shot 01-home 2
+tap 969 225; shot 90-settings 3
 A shell input swipe 540 1800 540 500 400; shot 91-settings2 2
 ls -l $O
