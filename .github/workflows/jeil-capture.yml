@@ -24,7 +24,7 @@ jobs:
       - name: A colourful sample clip
         run: |
           sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq ffmpeg >/dev/null
-          ffmpeg -loglevel error -f lavfi -i "gradients=s=1080x1920:r=30:d=12:speed=0.03:n=5:c0=0xd4af6a:c1=0x1a1408:c2=0x3a6ea5:c3=0xe85d75:c4=0x101820" \
+          ffmpeg -loglevel error -f lavfi -i "gradients=s=1080x1920:r=30:d=12:speed=0.03:n=5:c0=0xf2c94c:c1=0xf2994a:c2=0x56ccf2:c3=0xbb6bd9:c4=0x6fcf97" \
             -f lavfi -i "sine=frequency=330:duration=12" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest clip.mp4
       - name: KVM for the emulator
         run: |

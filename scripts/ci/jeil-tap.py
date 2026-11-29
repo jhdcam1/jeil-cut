@@ -19,9 +19,11 @@ if arg == '--list':
         if l and y > H * 0.70 and l not in seen and len(l) < 20:
             seen.add(l); print(f'{l}|{x}|{y}')
 elif arg == '--sub':
+    seen = 0
     for l, x, y, *_ in ns:
-        if l and H * 0.55 < y < H * 0.85 and len(l) < 20:
-            print(f'{l}|{x}|{y}'); break
+        if l and H * 0.40 < y < H * 0.93 and len(l) < 20 and l not in ('편집','오디오','텍스트','스티커','오버레이','효과','필터'):
+            print(f'{l}|{x}|{y}'); seen += 1
+            if seen >= 2: break
 elif arg == '--is-editor':
     labels = ' '.join(n[0] for n in ns)
     sys.exit(0 if ('smoke' not in labels or len([n for n in ns if n[2] > H*0.7 and n[0]]) > 3) and '새 프로젝트' not in labels else 1)
