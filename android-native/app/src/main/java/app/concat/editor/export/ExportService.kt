@@ -48,14 +48,14 @@ class ExportService : Service() {
         }
         channel()
         val running = exports.state.value as? ExportState.Running
-        startInForeground(progress(running?.title ?: "Export", running?.stage ?: "starting", running?.fraction ?: 0f))
+        startInForeground(progress(running?.title ?: "내보내기", running?.stage ?: "starting", running?.fraction ?: 0f))
         if (watching == null) {
             watching = scope.launch {
                 exports.state.collect { state ->
                     when (state) {
                         is ExportState.Running -> notify(progress(state.title, state.stage, state.fraction))
-                        is ExportState.Done -> end(finished(state.title, state.note ?: "Saved to Movies/Concat"))
-                        is ExportState.Failed -> end(finished(state.title, if (state.cancelled) "Cancelled" else state.message))
+                        is ExportState.Done -> end(finished(state.title, state.note ?: "동영상/JEIL Cut 폴더에 저장했습니다"))
+                        is ExportState.Failed -> end(finished(state.title, if (state.cancelled) "취소됨" else state.message))
                         ExportState.Idle -> end(null)
                     }
                 }
@@ -119,7 +119,7 @@ class ExportService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openApp())
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Cancel", cancel)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "취소", cancel)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
@@ -136,7 +136,7 @@ class ExportService : Service() {
     private fun channel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, "Exports", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL, "내보낸 파일", NotificationManager.IMPORTANCE_LOW),
             )
         }
     }

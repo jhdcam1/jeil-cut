@@ -105,7 +105,7 @@ class VoiceoverViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             } catch (error: Exception) {
                 Log.e(TAG, "the recorder would not start", error)
-                _ui.update { VoiceoverUi(error = "The microphone would not start.") }
+                _ui.update { VoiceoverUi(error = "마이크를 켤 수 없습니다.") }
                 return@launch
             }
             recorder = made
@@ -129,7 +129,7 @@ class VoiceoverViewModel(application: Application) : AndroidViewModel(applicatio
     /** Stops and keeps the take: onto the timeline. */
     fun stop(editor: EditorViewModel) {
         val take = finish() ?: return
-        editor.placeSound(take.absolutePath, at, "Voiceover")
+        editor.placeSound(take.absolutePath, at, "내레이션")
     }
 
     /** Stops and throws the take (or the count-in) away. */
@@ -188,7 +188,7 @@ fun VoiceoverSheet(voiceover: VoiceoverViewModel, editor: EditorViewModel, onDis
         onDismiss()
     }
 
-    ToolPanel("Voiceover", onClose = close, scroll = false, padding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+    ToolPanel("내레이션", onClose = close, scroll = false, padding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
         Column(
             Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -197,17 +197,17 @@ fun VoiceoverSheet(voiceover: VoiceoverViewModel, editor: EditorViewModel, onDis
             ui.error?.let { Text(it, color = ConcatColors.warn, fontSize = 12.sp) }
             when (val state = ui.state) {
                 VoiceoverState.Idle -> {
-                    SectionLabel("Records from the microphone and lands at the playhead.")
+                    SectionLabel("마이크로 녹음해 재생 위치에 넣습니다.")
                     Button(
                         onClick = ::begin,
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF375F)),
                         modifier = Modifier.size(84.dp),
-                    ) { Text("Rec", fontWeight = FontWeight.Bold) }
+                    ) { Text("녹음", fontWeight = FontWeight.Bold) }
                 }
                 is VoiceoverState.CountIn -> {
                     Text("${state.seconds}", fontSize = 64.sp, fontWeight = FontWeight.Bold, color = Palette.text)
-                    OutlinedButton(onClick = voiceover::discard) { Text("Cancel") }
+                    OutlinedButton(onClick = voiceover::discard) { Text("취소") }
                 }
                 is VoiceoverState.Recording -> {
                     val whole = state.elapsed.toLong()
@@ -221,8 +221,8 @@ fun VoiceoverSheet(voiceover: VoiceoverViewModel, editor: EditorViewModel, onDis
                     Button(onClick = {
                         voiceover.stop(editor)
                         onDismiss()
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Stop and place") }
-                    OutlinedButton(onClick = voiceover::discard, modifier = Modifier.fillMaxWidth()) { Text("Discard") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("멈추고 넣기") }
+                    OutlinedButton(onClick = voiceover::discard, modifier = Modifier.fillMaxWidth()) { Text("버리기") }
                 }
             }
             Spacer(Modifier.height(4.dp).navigationBarsPadding())

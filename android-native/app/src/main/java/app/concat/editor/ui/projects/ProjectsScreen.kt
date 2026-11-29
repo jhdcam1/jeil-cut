@@ -190,7 +190,7 @@ class ProjectsViewModel(application: Application) : AndroidViewModel(application
                 app.api.rename(target.absolutePath, name)
                 app.api.close(target.absolutePath, save = false)
             } catch (error: Exception) {
-                _ui.update { it.copy(message = error.message ?: "The copy did not work.") }
+                _ui.update { it.copy(message = error.message ?: "복사하지 못했습니다.") }
             }
             reload()
         }
@@ -252,8 +252,8 @@ fun ProjectsScreen(
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Concat", style = ConcatType.display, color = ConcatColors.fg, modifier = Modifier.weight(1f))
-                    IconAction(ConcatIcons.Settings, "Settings", onSettings)
+                    Text("제일 컷", style = ConcatType.display, color = ConcatColors.fg, modifier = Modifier.weight(1f))
+                    IconAction(ConcatIcons.Settings, "설정", onSettings)
                 }
                 if (ui.fake) {
                     Text("In-memory engine: built without the native library", style = ConcatType.caption, color = ConcatColors.fgDim)
@@ -263,19 +263,19 @@ fun ProjectsScreen(
         item(span = { GridItemSpan(maxLineSpan) }) { NewProjectCard { creating = "" } }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                QuickAction(ConcatIcons.Rows, "Auto captions", Modifier.weight(1f)) { creating = "captions" }
-                QuickAction(ConcatIcons.Waveform, "Text to speech", Modifier.weight(1f)) { creating = "speech" }
-                QuickAction(ConcatIcons.Slot, "Templates", Modifier.weight(1f), note = "Soon", enabled = false) {}
+                QuickAction(ConcatIcons.Rows, "자동 자막", Modifier.weight(1f)) { creating = "captions" }
+                QuickAction(ConcatIcons.Waveform, "텍스트 음성 변환", Modifier.weight(1f)) { creating = "speech" }
+                QuickAction(ConcatIcons.Slot, "템플릿", Modifier.weight(1f), note = "준비 중", enabled = false) {}
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.padding(top = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                Text("Projects", style = ConcatType.title, color = ConcatColors.fg)
+                Text("프로젝트", style = ConcatType.title, color = ConcatColors.fg)
                 if (ui.projects.isNotEmpty()) {
                     Text("  ${ui.projects.size}", style = ConcatType.label, color = ConcatColors.fgDim)
                 }
                 Spacer(Modifier.weight(1f))
-                IconAction(if (searching) ConcatIcons.Close else ConcatIcons.Search, if (searching) "Stop searching" else "Search", {
+                IconAction(if (searching) ConcatIcons.Close else ConcatIcons.Search, if (searching) "검색 닫기" else "검색", {
                     searching = !searching
                     if (!searching) query = ""
                 }, size = 20.dp)
@@ -287,7 +287,7 @@ fun ProjectsScreen(
         if (!ui.loading && shown.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    if (ui.projects.isEmpty()) "No projects yet. Start one above." else "Nothing matches \"$query\".",
+                    if (ui.projects.isEmpty()) "아직 프로젝트가 없습니다. 위에서 새로 시작하세요." else "Nothing matches \"$query\".",
                     style = ConcatType.body,
                     color = ConcatColors.fgMuted,
                     modifier = Modifier.padding(vertical = Spacing.xl),
@@ -315,7 +315,7 @@ fun ProjectsScreen(
         )
     }
     renaming?.let { project ->
-        NameDialog("Rename project", project.name, "Rename", onDismiss = { renaming = null }) {
+        NameDialog("프로젝트 이름 바꾸기", project.name, "이름 바꾸기", onDismiss = { renaming = null }) {
             model.rename(project, it)
             renaming = null
         }
@@ -330,16 +330,16 @@ fun ProjectsScreen(
                 TextButton(onClick = {
                     model.delete(project)
                     deleting = null
-                }) { Text("Delete", color = ConcatColors.danger) }
+                }) { Text("삭제", color = ConcatColors.danger) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("취소") } },
         )
     }
     ui.message?.let { message ->
         AlertDialog(
             onDismissRequest = model::dismissMessage,
             containerColor = ConcatColors.launchRaised,
-            confirmButton = { TextButton(onClick = model::dismissMessage) { Text("OK") } },
+            confirmButton = { TextButton(onClick = model::dismissMessage) { Text("확인") } },
             text = { Text(message) },
         )
     }
@@ -351,7 +351,7 @@ private fun NewProjectCard(onClick: () -> Unit) {
         Modifier.fillMaxWidth().height(128.dp).clip(RoundedCornerShape(Radii.xl))
             .background(Brush.linearGradient(listOf(Color(0xFF2A3A10), ConcatColors.launchRaised, ConcatColors.launchPanel)))
             .border(1.dp, ConcatColors.line, RoundedCornerShape(Radii.xl))
-            .clickable(onClickLabel = "New project", onClick = onClick),
+            .clickable(onClickLabel = "새 프로젝트", onClick = onClick),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(Modifier.padding(horizontal = Spacing.xl), verticalAlignment = Alignment.CenterVertically) {
@@ -360,9 +360,9 @@ private fun NewProjectCard(onClick: () -> Unit) {
             }
             Spacer(Modifier.width(Spacing.lg))
             Column {
-                Text("New project", style = ConcatType.title.copy(fontSize = ConcatType.title.fontSize * 1.15f), color = ConcatColors.fg)
+                Text("새 프로젝트", style = ConcatType.title.copy(fontSize = ConcatType.title.fontSize * 1.15f), color = ConcatColors.fg)
                 Spacer(Modifier.height(2.dp))
-                Text("Video, photos and sound, cut on the phone", style = ConcatType.label, color = ConcatColors.fgMuted)
+                Text("영상·사진·소리를 휴대폰에서 바로 편집", style = ConcatType.label, color = ConcatColors.fgMuted)
             }
         }
     }
@@ -405,7 +405,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
                 ConcatIcon(ConcatIcons.Search, tint = ConcatColors.fgDim, size = 18.dp)
                 Spacer(Modifier.width(Spacing.sm))
                 Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) Text("Search projects", style = ConcatType.body, color = ConcatColors.fgDim)
+                    if (query.isEmpty()) Text("프로젝트 검색", style = ConcatType.body, color = ConcatColors.fgDim)
                     field()
                 }
             }
@@ -426,7 +426,7 @@ private fun ProjectTile(card: ProjectCard, onOpen: () -> Unit, onRename: () -> U
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 menu = true
             },
-            onLongClickLabel = "More",
+            onLongClickLabel = "더 보기",
         ),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(0.92f).clip(RoundedCornerShape(Radii.lg)).background(ConcatColors.launchPanel)) {
@@ -456,17 +456,17 @@ private fun ProjectTile(card: ProjectCard, onOpen: () -> Unit, onRename: () -> U
                     .clip(RoundedCornerShape(Radii.xs)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 5.dp, vertical = 2.dp),
             )
             Box(Modifier.align(Alignment.TopEnd)) {
-                IconAction(ConcatIcons.More, "More", { menu = true }, tint = Color.White, size = 18.dp, box = 36.dp)
+                IconAction(ConcatIcons.More, "더 보기", { menu = true }, tint = Color.White, size = 18.dp, box = 36.dp)
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = ConcatColors.launchRaised) {
-                    DropdownMenuItem(text = { Text("Rename") }, leadingIcon = { ConcatIcon(ConcatIcons.TextMark, size = 18.dp) }, onClick = {
+                    DropdownMenuItem(text = { Text("이름 바꾸기") }, leadingIcon = { ConcatIcon(ConcatIcons.TextMark, size = 18.dp) }, onClick = {
                         menu = false
                         onRename()
                     })
-                    DropdownMenuItem(text = { Text("Duplicate") }, leadingIcon = { ConcatIcon(ConcatIcons.Copy, size = 18.dp) }, onClick = {
+                    DropdownMenuItem(text = { Text("복제") }, leadingIcon = { ConcatIcon(ConcatIcons.Copy, size = 18.dp) }, onClick = {
                         menu = false
                         onDuplicate()
                     })
-                    DropdownMenuItem(text = { Text("Delete", color = ConcatColors.danger) }, leadingIcon = { ConcatIcon(ConcatIcons.Trash, tint = ConcatColors.danger, size = 18.dp) }, onClick = {
+                    DropdownMenuItem(text = { Text("삭제", color = ConcatColors.danger) }, leadingIcon = { ConcatIcon(ConcatIcons.Trash, tint = ConcatColors.danger, size = 18.dp) }, onClick = {
                         menu = false
                         onDelete()
                     })
@@ -489,16 +489,16 @@ private fun openedLabel(openedAt: Long): String {
 
 @Composable
 private fun NewProjectDialog(onDismiss: () -> Unit, onCreate: (String, Aspect) -> Unit) {
-    // A name of its own by default: a second "Untitled" would be refused as a folder that exists.
-    var name by remember { mutableStateOf("Project " + SimpleDateFormat("MMM d HH.mm", Locale.getDefault()).format(Date())) }
+    // A name of its own by default: a second "제목 없음" would be refused as a folder that exists.
+    var name by remember { mutableStateOf("프로젝트 " + SimpleDateFormat("MMM d HH.mm", Locale.getDefault()).format(Date())) }
     var aspect by remember { mutableStateOf(Aspect.Portrait) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ConcatColors.launchRaised,
-        title = { Text("New project", style = ConcatType.title) },
+        title = { Text("새 프로젝트", style = ConcatType.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("Name") })
+                OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("이름") })
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     for (option in Aspect.entries) {
                         ChoiceChip(option.label, selected = aspect == option, onClick = { aspect = option })
@@ -507,8 +507,8 @@ private fun NewProjectDialog(onDismiss: () -> Unit, onCreate: (String, Aspect) -
                 Text("30 fps", style = ConcatType.caption, color = ConcatColors.fgDim)
             }
         },
-        confirmButton = { TextButton(onClick = { onCreate(name.ifBlank { "Untitled" }, aspect) }) { Text("Create") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onCreate(name.ifBlank { "제목 없음" }, aspect) }) { Text("만들기") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("취소") } },
     )
 }
 
@@ -521,6 +521,6 @@ private fun NameDialog(title: String, current: String, action: String, onDismiss
         title = { Text(title, style = ConcatType.title) },
         text = { OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true) },
         confirmButton = { TextButton(onClick = { onDone(name) }, enabled = name.isNotBlank()) { Text(action) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("취소") } },
     )
 }

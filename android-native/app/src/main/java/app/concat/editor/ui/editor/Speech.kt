@@ -83,7 +83,7 @@ class SpeechViewModel(application: Application, private val path: String) : Andr
             "speech.done" -> {
                 tracker.stop()
                 _ui.update { it.copy(running = false, text = "") }
-                editor?.placeSound(event.optString("file"), at, "Read aloud")
+                editor?.placeSound(event.optString("file"), at, "읽어 주기")
                 finished?.invoke()
                 finished = null
             }
@@ -116,7 +116,7 @@ class SpeechViewModel(application: Application, private val path: String) : Andr
                 throw error
             } catch (error: Exception) {
                 tracker.stop()
-                _ui.update { it.copy(running = false, error = error.message ?: "Reading did not start.") }
+                _ui.update { it.copy(running = false, error = error.message ?: "읽기를 시작하지 못했습니다.") }
             }
         }
     }
@@ -163,7 +163,7 @@ fun SpeechSheet(speech: SpeechViewModel, editor: EditorViewModel, onDismiss: () 
         onDismiss()
     }
 
-    ToolPanel("Text to speech", onClose = close, scroll = false, padding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+    ToolPanel("텍스트 음성 변환", onClose = close, scroll = false, padding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).imePadding().heightIn(max = 620.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -173,33 +173,33 @@ fun SpeechSheet(speech: SpeechViewModel, editor: EditorViewModel, onDismiss: () 
                 value = ui.text,
                 onValueChange = speech::setText,
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("What should be said") },
+                placeholder = { Text("읽어 줄 문장") },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 minLines = 3,
                 maxLines = 8,
                 enabled = !ui.running,
             )
-            SectionLabel("Model")
+            SectionLabel("모델")
             ModelPicker(models.info.speech, ui.model, models.downloads, { speech.chooseModel(it.id) }, store::download)
             if (voices.isNotEmpty()) {
-                SectionLabel("Voice")
+                SectionLabel("목소리")
                 ChoiceChips(voices.map { it.id }, ui.voice ?: -1, { id -> voiceName(voices.first { it.id == id }.name) }, speech::chooseVoice)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("Speed")
+                SectionLabel("속도")
                 Spacer(Modifier.weight(1f))
                 Text("%.2fx".format(ui.speed), color = Palette.accent, fontSize = 12.sp)
             }
             Slider(value = ui.speed, onValueChange = speech::setSpeed, valueRange = 0.5f..2f, steps = 5)
             if (ui.running) {
                 JobProgress(ui.stage, ui.fraction)
-                OutlinedButton(onClick = speech::cancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+                OutlinedButton(onClick = speech::cancel, modifier = Modifier.fillMaxWidth()) { Text("취소") }
             } else {
                 Button(
                     onClick = { speech.speak(editor, onDismiss) },
                     enabled = ui.text.isNotBlank() && model?.downloaded == true,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Speak and place at playhead") }
+                ) { Text("읽어서 재생 위치에 넣기") }
             }
             Spacer(Modifier.navigationBarsPadding().padding(bottom = 8.dp))
         }
@@ -211,7 +211,7 @@ fun SpeechSheet(speech: SpeechViewModel, editor: EditorViewModel, onDismiss: () 
  * its accent and gender), the phone's voice is the phone's.
  */
 internal fun voiceName(name: String): String = when (name) {
-    "system_default" -> "Phone's default"
-    "chatterbox_clone" -> "The selected clip's voice"
+    "system_default" -> "휴대폰 기본값"
+    "chatterbox_clone" -> "고른 클립의 목소리"
     else -> name.substringAfter('_').replaceFirstChar { it.uppercase() }
 }

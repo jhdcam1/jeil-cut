@@ -95,43 +95,43 @@ fun SettingsScreen(onBack: () -> Unit, model: SettingsViewModel = viewModel()) {
     Column(Modifier.fillMaxSize().background(Palette.background).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(ConcatIcons.ChevronLeft, contentDescription = "Back", tint = Palette.text)
+                Icon(ConcatIcons.ChevronLeft, contentDescription = "뒤로", tint = Palette.text)
             }
-            Text("Settings", color = Palette.text, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+            Text("설정", color = Palette.text, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
         }
         LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { Heading("Captions models") }
+            item { Heading("자막 모델") }
             items(models.info.transcribers, key = { "t-${it.id}" }) { info ->
                 ModelRow(info, models.downloads[info.id]?.fraction, onDownload = { model.models.download(info) }, onDelete = { deleting = info })
             }
-            item { Heading("Read-aloud models") }
+            item { Heading("읽어 주기 모델") }
             items(models.info.speech, key = { "s-${it.id}" }) { info ->
                 ModelRow(info, models.downloads[info.id]?.fraction, onDownload = { model.models.download(info) }, onDelete = { deleting = info })
             }
-            if (!models.loaded) item { Text("Loading...", color = Palette.muted, fontSize = 12.sp) }
-            item { Heading("About") }
+            if (!models.loaded) item { Text("불러오는 중...", color = Palette.muted, fontSize = 12.sp) }
+            item { Heading("정보") }
             item {
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Palette.surface).padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    About("App", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-                    About("Engine", version?.concat ?: "...")
+                    About("앱", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                    About("엔진", version?.concat ?: "...")
                     About("API", version?.apiVersion ?: "...")
-                    About("Runs on", if (model.fake) "In-memory stand-in" else "Native engine")
-                    if (!version?.capabilities.isNullOrEmpty()) About("Serves", version?.capabilities.orEmpty().joinToString(", "))
+                    About("실행 장치", if (model.fake) "임시 엔진" else "기본 엔진")
+                    if (!version?.capabilities.isNullOrEmpty()) About("제공", version?.capabilities.orEmpty().joinToString(", "))
                 }
             }
             item {
                 val context = LocalContext.current
                 var noLog by remember { mutableStateOf(false) }
                 OutlinedButton(onClick = { noLog = !shareLatestLog(context) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Share the log")
+                    Text("로그 공유")
                 }
-                if (noLog) Text("There is no log yet.", color = Palette.muted, fontSize = 12.sp)
+                if (noLog) Text("아직 로그가 없습니다.", color = Palette.muted, fontSize = 12.sp)
             }
             item { Spacer(Modifier.height(24.dp)) }
         }
@@ -144,16 +144,16 @@ fun SettingsScreen(onBack: () -> Unit, model: SettingsViewModel = viewModel()) {
                 TextButton(onClick = {
                     model.models.delete(info)
                     deleting = null
-                }) { Text("Delete") }
+                }) { Text("삭제") }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Keep") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("유지") } },
             text = { Text("Delete ${info.label}? It frees ${sizeLabel(info.sizeBytes)}; it can be downloaded again.") },
         )
     }
     models.error?.let { message ->
         AlertDialog(
             onDismissRequest = model.models::dismissError,
-            confirmButton = { TextButton(onClick = model.models::dismissError) { Text("OK") } },
+            confirmButton = { TextButton(onClick = model.models::dismissError) { Text("확인") } },
             text = { Text(message) },
         )
     }
@@ -181,9 +181,9 @@ private fun ModelRow(info: ModelInfo, progress: Float?, onDownload: () -> Unit, 
             }
             when {
                 progress != null -> Text("${(progress * 100).toInt()}%", color = Palette.accent, fontSize = 12.sp)
-                info.downloaded && info.sizeBytes > 0 -> OutlinedButton(onClick = onDelete) { Text("Delete") }
-                info.downloaded -> Text("Ready", color = Palette.muted, fontSize = 12.sp)
-                else -> OutlinedButton(onClick = onDownload) { Text("Download") }
+                info.downloaded && info.sizeBytes > 0 -> OutlinedButton(onClick = onDelete) { Text("삭제") }
+                info.downloaded -> Text("준비됨", color = Palette.muted, fontSize = 12.sp)
+                else -> OutlinedButton(onClick = onDownload) { Text("내려받기") }
             }
         }
         if (progress != null) {
@@ -206,11 +206,11 @@ private fun shareLatestLog(context: Context): Boolean {
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
         .putExtra(Intent.EXTRA_STREAM, uri)
-        .putExtra(Intent.EXTRA_SUBJECT, "Concat log ${newest.name}")
+        .putExtra(Intent.EXTRA_SUBJECT, "JEIL Cut log ${newest.name}")
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     // The chooser reads the file too, for its preview; the grant reaches
     // it through the clip.
     send.clipData = ClipData.newRawUri(newest.name, uri)
-    context.startActivity(Intent.createChooser(send, "Share the log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    context.startActivity(Intent.createChooser(send, "로그 공유").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     return true
 }

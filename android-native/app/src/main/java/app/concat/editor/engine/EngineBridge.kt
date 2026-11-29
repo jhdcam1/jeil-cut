@@ -77,7 +77,7 @@ object EngineFactory {
             val native = Class.forName("app.concat.editor.engine.NativeEngineBridge")
             return native.getConstructor(Context::class.java).newInstance(context) as EngineBridge
         } catch (error: ClassNotFoundException) {
-            if (!BuildConfig.DEBUG) throw EngineUnavailable("This build of Concat was made without its engine.", error)
+            if (!BuildConfig.DEBUG) throw EngineUnavailable("이 제일 컷 빌드에는 엔진이 들어 있지 않습니다.", error)
             Log.i(TAG, "built without the engine's bindings: the in-memory engine stands in")
         } catch (error: Throwable) {
             val cause = (error as? java.lang.reflect.InvocationTargetException)?.targetException ?: error

@@ -379,7 +379,7 @@ data class PackageInfo(
             id = json.optString("id"),
             name = json.optString("name").ifBlank { json.optString("id") },
             kind = json.optString("kind"),
-            category = json.optString("category").ifBlank { "Other" },
+            category = json.optString("category").ifBlank { "기타" },
             description = json.optString("description"),
             intensity = if (json.isNull("intensity")) null else json.optString("intensity").ifEmpty { null },
             params = (json.optJSONArray("params") ?: JSONArray()).objects().map(ParamInfo::from),

@@ -97,7 +97,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
                 throw error
             } catch (error: Exception) {
                 Log.e(TAG, "could not open $path", error)
-                say(error.message ?: "The project would not open.")
+                say(error.message ?: "프로젝트를 열 수 없습니다.")
             }
         }
         // The painted blocks of the titles and shapes, again whenever the
@@ -252,7 +252,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
      */
     fun move(clipId: String, start: Double, target: LaneTarget) {
         val at = start.coerceAtLeast(0.0)
-        change("Move") {
+        change("이동") {
             when (target) {
                 is LaneTarget.Existing -> apply(Commands.moveClips(listOf(Triple(clipId, at, target.trackId))))
                 LaneTarget.NewTop, LaneTarget.NewBottom ->
@@ -263,7 +263,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
 
     /** One end of a clip dragged by [delta] seconds: `trimClip`, the lane left as it is. */
     fun trim(clipId: String, edge: String, delta: Double) {
-        change("Trim") { apply(Commands.trimClip(clipId, edge, delta, ripple = false)) }
+        change("다듬기") { apply(Commands.trimClip(clipId, edge, delta, ripple = false)) }
     }
 
     /** A sound file (read aloud, recorded) into the bin and onto the timeline at [at]. */
@@ -293,7 +293,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             if (clip?.kind == ClipKind.Transition) {
                 // A transition clip selected: this one in its place, at its
                 // defaults, one undo step. A transition's package is the clip.
-                change("Transition") {
+                change("전환") {
                     val view = apply(
                         Commands.batch(
                             listOf(
@@ -309,14 +309,14 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             }
             val at = clip?.start ?: _ui.value.position
             val start = (at - 0.5).coerceAtLeast(0.0)
-            change("Transition") {
+            change("전환") {
                 val view = apply(Commands.addTransitionClip(packageId, name, start, duration = 1.0))
                 view.createdId?.let { id -> _ui.update { it.copy(selected = id) } }
                 view
             }
             return
         }
-        val clip = selectedClip() ?: return say("Select a clip first.")
+        val clip = selectedClip() ?: return say("클립을 먼저 고르세요.")
         val field = if (kind == "audio") "filters" else "videoEffects"
         val chain = (if (kind == "audio") clip.filters else clip.videoEffects).map { it.raw }
         change(name) { apply(Commands.setChain(clip.id, field, chain + AppliedEffect.fresh(packageId))) }
@@ -361,7 +361,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
         val chain = (if (field == "filters") clip.filters else clip.videoEffects).map { it.raw }.toMutableList()
         if (index !in chain.indices) return
         chain.removeAt(index)
-        change("Remove") { apply(Commands.setChain(clipId, field, chain)) }
+        change("제거") { apply(Commands.setChain(clipId, field, chain)) }
     }
 
     /** Several links off one clip at once, (field, index) each: one undo step. */
@@ -374,21 +374,21 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             val chain = (if (field == "filters") clip.filters else clip.videoEffects).map { it.raw }
             Commands.setChain(clipId, field, chain.filterIndexed { i, _ -> i !in gone })
         }
-        change("Remove") { apply(if (commands.size == 1) commands[0] else Commands.batch(commands)) }
+        change("제거") { apply(if (commands.size == 1) commands[0] else Commands.batch(commands)) }
     }
 
-    fun undo() = change("Undo") { api.undo(path) }
-    fun redo() = change("Redo") { api.redo(path) }
+    fun undo() = change("실행 취소") { api.undo(path) }
+    fun redo() = change("다시 실행") { api.redo(path) }
 
     fun split() {
         val clip = selectedClip() ?: return
-        change("Split") { apply(Commands.splitClips(listOf(clip.id), _ui.value.position)) }
+        change("분할") { apply(Commands.splitClips(listOf(clip.id), _ui.value.position)) }
     }
 
     fun delete() {
         val clip = selectedClip() ?: return
         _ui.update { it.copy(selected = null) }
-        change("Delete") { apply(Commands.removeClips(listOf(clip.id), ripple = true)) }
+        change("삭제") { apply(Commands.removeClips(listOf(clip.id), ripple = true)) }
     }
 
     /**
@@ -397,7 +397,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
      */
     fun duplicate() {
         val clip = selectedClip() ?: return
-        change("Duplicate") {
+        change("복제") {
             val view = apply(Commands.duplicateClips(listOf(clip.id)))
             view.createdId?.let { id -> _ui.update { it.copy(selected = id) } }
             view
@@ -412,8 +412,8 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
         val clip = selectedClip() ?: return
         val at = _ui.value.position
         val edge = 1.0 / (_ui.value.view?.fps ?: 30.0)
-        if (at <= clip.start + edge || at >= clip.end - edge) return say("Move the playhead inside the clip to freeze it.")
-        change("Freeze") {
+        if (at <= clip.start + edge || at >= clip.end - edge) return say("정지 화면을 만들려면 재생 위치를 클립 안으로 옮기세요.")
+        change("정지 화면") {
             val view = api.clipsFreeze(path, clip.id, at)
             view.clips.firstOrNull { it.trackId == clip.trackId && kotlin.math.abs(it.start - at) < 1e-6 }
                 ?.let { hold -> _ui.update { it.copy(selected = hold.id) } }
@@ -425,7 +425,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
     fun replace(uri: Uri?) {
         val clip = selectedClip() ?: return
         if (uri == null) return
-        change("Replace") {
+        change("바꾸기") {
             val file = withContext(Dispatchers.IO) { copyIn(uri) }
             api.clipsReplace(path, clip.id, file.absolutePath)
         }
@@ -443,7 +443,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
      */
     fun reverse() {
         val clip = selectedClip() ?: return
-        if (_ui.value.reversing != null) return say("A reverse is already running.")
+        if (_ui.value.reversing != null) return say("이미 역재생을 만드는 중입니다.")
         _ui.update { it.copy(reversing = clip.id to 0f) }
         reverses.expect()
         viewModelScope.launch {
@@ -454,7 +454,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             } catch (error: Exception) {
                 reverses.stop()
                 _ui.update { it.copy(reversing = null) }
-                say(error.message ?: "The reverse did not start.")
+                say(error.message ?: "역재생을 시작하지 못했습니다.")
             }
         }
     }
@@ -478,7 +478,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             "reverse.done" -> {
                 reverses.stop()
                 _ui.update { it.copy(reversing = null) }
-                change("Reverse") { api.clipsUseReversed(path, event) }
+                change("역재생") { api.clipsUseReversed(path, event) }
             }
             "reverse.failed" -> {
                 reverses.stop()
@@ -490,22 +490,22 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
 
     fun setSpeed(speed: Double) {
         val clip = selectedClip() ?: return
-        change("Speed") { apply(Commands.setClipSpeed(clip.id, speed)) }
+        change("속도") { apply(Commands.setClipSpeed(clip.id, speed)) }
     }
 
     fun setVolume(volume: Double) {
         val clip = selectedClip() ?: return
-        change("Volume") { apply(Commands.updateClip(clip.id, JSONObject().put("volume", volume))) }
+        change("볼륨") { apply(Commands.updateClip(clip.id, JSONObject().put("volume", volume))) }
     }
 
     fun setOpacity(opacity: Double) {
         val clip = selectedClip() ?: return
-        change("Opacity") { apply(Commands.updateClip(clip.id, JSONObject().put("opacity", opacity.coerceIn(0.0, 1.0)))) }
+        change("불투명도") { apply(Commands.updateClip(clip.id, JSONObject().put("opacity", opacity.coerceIn(0.0, 1.0)))) }
     }
 
     fun setFades(fadeIn: Double, fadeOut: Double) {
         val clip = selectedClip() ?: return
-        change("Fade") { apply(Commands.updateClip(clip.id, JSONObject().put("fadeIn", fadeIn).put("fadeOut", fadeOut))) }
+        change("페이드") { apply(Commands.updateClip(clip.id, JSONObject().put("fadeIn", fadeIn).put("fadeOut", fadeOut))) }
     }
 
     /** A crop, mask or animation patch ([ClipLook.kt]) onto the selected clip: one undo step. */
@@ -516,21 +516,21 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
 
     fun toggleMute() {
         val clip = selectedClip() ?: return
-        change(if (clip.muted) "Unmute" else "Mute") { apply(Commands.updateClip(clip.id, JSONObject().put("muted", !clip.muted))) }
+        change(if (clip.muted) "소리 켜기" else "음소거") { apply(Commands.updateClip(clip.id, JSONObject().put("muted", !clip.muted))) }
     }
 
     /** The main track's own sound off or on, every clip on it in one undo step. */
     fun setTrackSoundMuted(trackId: String, muted: Boolean) {
         val clips = _ui.value.view?.clips?.filter { it.trackId == trackId && it.kind == ClipKind.Video }.orEmpty()
         if (clips.isEmpty()) return
-        change(if (muted) "Mute" else "Unmute") {
+        change(if (muted) "음소거" else "소리 켜기") {
             apply(Commands.batch(clips.map { Commands.updateClip(it.id, JSONObject().put("muted", muted)) }))
         }
     }
 
     fun flip() {
         val clip = selectedClip() ?: return
-        change("Flip") { apply(Commands.updateClip(clip.id, JSONObject().put("flipH", !clip.flipH))) }
+        change("뒤집기") { apply(Commands.updateClip(clip.id, JSONObject().put("flipH", !clip.flipH))) }
     }
 
     /**
@@ -539,7 +539,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
      * fractions of the frame, clockwise degrees.
      */
     fun setTransform(clipId: String, scale: Double, offsetX: Double, offsetY: Double, rotation: Double) {
-        change("Move") { apply(Commands.setClipTransform(clipId, scale, offsetX, offsetY, rotation)) }
+        change("이동") { apply(Commands.setClipTransform(clipId, scale, offsetX, offsetY, rotation)) }
     }
 
     fun resetTransform() {
@@ -565,9 +565,9 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             val commands = clip.keys.flatMap { (property, ats) ->
                 ats.filter { kotlin.math.abs(it - at) <= tolerance }.map { Commands.clearClipKey(clip.id, property, it) }
             }
-            change("Keyframe") { apply(Commands.batch(commands)) }
+            change("키프레임") { apply(Commands.batch(commands)) }
         } else {
-            change("Keyframe") { apply(Commands.batch(properties.map { (name, value) -> Commands.setClipKey(clip.id, name, at, value) })) }
+            change("키프레임") { apply(Commands.batch(properties.map { (name, value) -> Commands.setClipKey(clip.id, name, at, value) })) }
         }
     }
 
@@ -575,18 +575,18 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
     fun setAspect(width: Int, height: Int) {
         val view = _ui.value.view ?: return
         if (view.width == width && view.height == height) return
-        change("Aspect") { api.setVideo(path, width, height, view.rateNum, view.rateDen) }
+        change("화면 비율") { api.setVideo(path, width, height, view.rateNum, view.rateDen) }
     }
 
     fun setBackground(background: JSONObject) {
         val view = _ui.value.view ?: return
-        change("Background") { apply(Commands.setTimelineBackground(view.timelineId, background)) }
+        change("배경") { apply(Commands.setTimelineBackground(view.timelineId, background)) }
     }
 
     fun rename(name: String) {
         val clean = name.trim()
         if (clean.isEmpty()) return
-        change("Rename") {
+        change("이름 바꾸기") {
             api.rename(path, clean)
             api.get(path)
         }
@@ -607,7 +607,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
         val existing = _ui.value.view?.clip(clipId)
         val lane = existing?.let { clip -> _ui.value.view?.tracks?.firstOrNull { it.id == clip.trackId } }
         val captions = lane?.captions
-        change("Text") {
+        change("텍스트") {
             if (existing != null && lane != null && captions != null) {
                 // A caption: its words are its own, its look is the lane's,
                 // and the lane's look restyles every caption on it - one edit.
@@ -630,13 +630,13 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
     /** The frame under the playhead as the cover. */
     fun setCoverFrame() {
         val at = _ui.value.position
-        change("Cover") { apply(Commands.setCover(time = at)) }
+        change("표지") { apply(Commands.setCover(time = at)) }
     }
 
     /** A picture from the phone as the cover, copied in so the project keeps it. */
     fun setCoverPicture(uri: Uri?) {
         if (uri == null) return
-        change("Cover") {
+        change("표지") {
             val file = withContext(Dispatchers.IO) { copyIn(uri) }
             apply(Commands.setCover(picture = file.absolutePath))
         }
@@ -645,12 +645,12 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
     /** Back to a frame early in the edit. */
     fun resetCover() {
         if (_ui.value.view?.cover == null) return
-        change("Cover") { apply(Commands.setCover()) }
+        change("표지") { apply(Commands.setCover()) }
     }
 
     /** A sticker from the Stickers page at the playhead, over the picture, and selected. */
     fun addSticker(card: ShapeCard, name: String) {
-        change("Sticker") {
+        change("스티커") {
             val view = apply(Commands.addShapeClip(_ui.value.position, card.style, name))
             view.createdId?.let { id -> _ui.update { it.copy(selected = id) } }
             view
@@ -664,7 +664,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
      */
     fun import(uris: List<Uri>, audio: Boolean) {
         if (uris.isEmpty()) return
-        change("Import") {
+        change("가져오기") {
             var view: ProjectView? = null
             val ids = mutableListOf<String>()
             for (uri in uris) {
@@ -686,7 +686,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
      */
     fun importOverlay(uris: List<Uri>) {
         if (uris.isEmpty()) return
-        change("Overlay") {
+        change("오버레이") {
             var view: ProjectView? = null
             for (uri in uris) {
                 val file = withContext(Dispatchers.IO) { copyIn(uri) }
@@ -727,8 +727,8 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             } catch (error: Exception) {
                 Log.w(TAG, "save before export failed", error)
             }
-            exports.start(path, view.name.ifBlank { "Concat" }, view.width, view.height, preset)
-                .onFailure { say(it.message ?: "The export did not start.") }
+            exports.start(path, view.name.ifBlank { "JEIL Cut" }, view.width, view.height, preset)
+                .onFailure { say(it.message ?: "내보내기를 시작하지 못했습니다.") }
         }
     }
 
