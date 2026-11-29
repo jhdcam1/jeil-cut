@@ -287,6 +287,8 @@ jobs:
             --ks-key-alias "$alias" --key-pass env:KEY_PASSWORD "$apk" < /dev/null
           aab=android-native/app/build/outputs/bundle/release/app-release.aab
           if [ -f "$aab" ]; then
+            # gradle signs the bundle with the debug key; Play accepts only one certificate chain
+            zip -q -d "$aab" 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' 'META-INF/MANIFEST.MF' || true
             jarsigner -keystore "$keystore" -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD \
               -sigalg SHA256withRSA -digestalg SHA-256 "$aab" "$alias" < /dev/null
           fi
