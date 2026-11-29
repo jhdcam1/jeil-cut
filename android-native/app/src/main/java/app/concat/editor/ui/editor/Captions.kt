@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -75,6 +76,7 @@ data class CaptionsUi(
     val fraction: Float = 0f,
     val segments: List<CaptionSegment> = emptyList(),
     val error: String? = null,
+    val translating: Boolean = false,
 )
 
 /**
@@ -160,6 +162,31 @@ class CaptionsViewModel(application: Application, private val path: String) : An
         ui.copy(segments = ui.segments.mapIndexed { i, segment -> if (i == index) segment.copy(text = text) else segment })
     }
 
+    /** Every heard line into [lang] at once, by the AI the user chose for AI edit. */
+    fun translate(lang: String) {
+        val lines = _ui.value.segments
+        if (lines.isEmpty() || _ui.value.translating) return
+        _ui.update { it.copy(translating = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val name = mapOf("ko" to "Korean", "en" to "English", "ja" to "Japanese", "zh" to "Simplified Chinese")[lang] ?: lang
+                val system = "You translate video captions. Reply with ONE JSON array of strings only: the same number of items, in the same order, each translated into $name. Keep them short and natural for subtitles."
+                val user = org.json.JSONArray(lines.map { it.text }).toString()
+                val answer = app.concat.editor.ai.AiClient.ask(getApplication<Application>(), system, user)
+                val from = answer.indexOf('['); val to = answer.lastIndexOf(']')
+                val arr = org.json.JSONArray(answer.substring(from, to + 1))
+                if (arr.length() != lines.size) throw IllegalStateException(tr("The translation came back with a different number of lines."))
+                _ui.update { ui -> ui.copy(segments = ui.segments.mapIndexed { i, seg -> seg.copy(text = arr.optString(i, seg.text)) }) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _ui.update { it.copy(error = tr("Translation failed.") + " " + (error.message ?: "")) }
+            } finally {
+                _ui.update { it.copy(translating = false) }
+            }
+        }
+    }
+
     fun discard() = _ui.update { it.copy(step = CaptionsStep.Setup, segments = emptyList()) }
 
     /** The words, as corrected, over their clip as titles. */
@@ -193,8 +220,13 @@ fun CaptionsSheet(captions: CaptionsViewModel, editor: EditorViewModel, preferCl
         (wanted ?: sound.firstOrNull()?.id)?.let(captions::chooseClip)
     }
     LaunchedEffect(models.info.transcribers) {
-        if (ui.model == null || models.info.transcribers.none { it.id == ui.model && it.downloaded }) {
-            models.info.transcribers.firstOrNull { it.downloaded }?.let { captions.chooseModel(it.id) }
+        val current = models.info.transcribers.firstOrNull { it.id == ui.model }
+        val wrongTongue = java.util.Locale.getDefault().language != "en" && current?.englishOnly == true &&
+            models.info.transcribers.any { it.downloaded && !it.englishOnly }
+        if (ui.model == null || wrongTongue || models.info.transcribers.none { it.id == ui.model && it.downloaded }) {
+            val english = java.util.Locale.getDefault().language == "en"
+            val got = models.info.transcribers.filter { it.downloaded }
+            (if (english) got.firstOrNull() else got.firstOrNull { !it.englishOnly } ?: got.firstOrNull())?.let { captions.chooseModel(it.id) }
         }
     }
 
@@ -216,12 +248,15 @@ fun CaptionsSheet(captions: CaptionsViewModel, editor: EditorViewModel, preferCl
                         SectionLabel(tr("Clip"))
                         ChoiceChips(sound.map { it.id }, ui.clipId ?: "", { id ->
                             val clip = sound.first { it.id == id }
-                            "${clip.name.ifBlank { clip.kind.name }.take(18)} at ${timecode(clip.start, view?.fps ?: 30.0)}"
+                            "${clip.name.ifBlank { clip.kind.name }.take(18)} · ${timecode(clip.start, view?.fps ?: 30.0)}"
                         }, captions::chooseClip)
                     }
                     SectionLabel(tr("Speech model"))
                     ModelPicker(models.info.transcribers, ui.model, models.downloads, { captions.chooseModel(it.id) }, store::download)
                     val englishOnly = models.info.transcribers.firstOrNull { it.id == ui.model }?.englishOnly == true
+                    if (englishOnly && java.util.Locale.getDefault().language != "en") {
+                        Text(tr("This model hears English only. For Korean speech, download a Multilingual model and choose it."), color = ConcatColors.warn, fontSize = 12.sp)
+                    }
                     if (!englishOnly) {
                         SectionLabel(tr("Language"))
                         ChoiceChips(CAPTION_LANGUAGES, CAPTION_LANGUAGES.first { it.first == ui.language }, { it.second }) {
@@ -229,9 +264,9 @@ fun CaptionsSheet(captions: CaptionsViewModel, editor: EditorViewModel, preferCl
                         }
                     }
                     SectionLabel(tr("Placement"))
-                    ChoiceChips(listOf("top", "middle", "bottom"), ui.placement, { it.replaceFirstChar(Char::uppercase) }, captions::choosePlacement)
+                    ChoiceChips(listOf("top", "middle", "bottom"), ui.placement, { tr(it.replaceFirstChar(Char::uppercase)) }, captions::choosePlacement)
                     SectionLabel(tr("Size"))
-                    ChoiceChips(listOf("small", "medium", "large"), ui.size, { it.replaceFirstChar(Char::uppercase) }, captions::chooseSize)
+                    ChoiceChips(listOf("small", "medium", "large"), ui.size, { tr(it.replaceFirstChar(Char::uppercase)) }, captions::chooseSize)
                 }
                     val ready = models.info.transcribers.any { it.id == ui.model && it.downloaded }
                     if (!ready) SectionLabel(tr("Download a speech model above, then tap it to choose it."))
@@ -247,7 +282,14 @@ fun CaptionsSheet(captions: CaptionsViewModel, editor: EditorViewModel, preferCl
                     OutlinedButton(onClick = captions::cancel, modifier = Modifier.fillMaxWidth()) { Text(tr("Cancel")) }
                 }
                 CaptionsStep.Review -> {
-                    SectionLabel("${ui.segments.size} lines heard. Correct any before placing them.")
+                    SectionLabel(tr("Lines heard:") + " ${ui.segments.size}. " + tr("Correct any before placing them."))
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("AI translate") + ":", color = Palette.muted, fontSize = 12.sp)
+                        for ((code, label) in listOf("ko" to "한국어", "en" to "English", "ja" to "日本語", "zh" to "中文")) {
+                            OutlinedButton(onClick = { captions.translate(code) }, enabled = !ui.translating) { Text(label, fontSize = 12.sp) }
+                        }
+                    }
+                    if (ui.translating) Text(tr("Translating…"), color = ConcatColors.accent, fontSize = 12.sp)
                     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         itemsIndexed(ui.segments) { index, segment ->
                             Row(verticalAlignment = Alignment.CenterVertically) {

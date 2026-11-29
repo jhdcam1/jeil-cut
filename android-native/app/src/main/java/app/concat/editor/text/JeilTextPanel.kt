@@ -62,7 +62,9 @@ import app.concat.editor.ui.theme.Radii
 import app.concat.editor.ui.theme.Spacing
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.json.JSONObject
 
 private val KO get() = Locale.getDefault().language == "ko"
@@ -133,13 +135,38 @@ fun JeilTextPanel(existing: Clip?, model: EditorViewModel, onClose: () -> Unit, 
         }
     }
 
+    // Live preview: every change goes onto the clip at once (a new title is
+    // made on the first change and then edited), so the video shows it.
+    val editorUi by model.ui.collectAsStateWithLifecycle()
+    var liveId by remember(existing?.id) { mutableStateOf(existing?.id) }
+    var creating by remember(existing?.id) { mutableStateOf(false) }
+    var before by remember(existing?.id) { mutableStateOf<String?>(null) }
+    fun signature() = content.trim() + "|" + look.toString() + "|" + fontId + "|" + motionId + "|" + files[fontId]?.path
+    var pushed by remember(existing?.id) { mutableStateOf(if (existing != null) signature() else "") }
+
+    fun push() {
+        if (content.isBlank() || creating) return
+        val sig = signature()
+        if (sig == pushed) return
+        val font = JeilFonts.byId(fontId)
+        val file = font?.let { files[it.id] }
+        val motion = motionId?.let { TextLooks.motion(it) }
+        if (liveId == null) { creating = true; before = editorUi.selected }
+        model.saveStyledText(liveId, content.trim(), look, file?.let { font.family to it.absolutePath }, motion?.let { it.json ?: JSONObject() })
+        pushed = sig
+    }
+    LaunchedEffect(creating, editorUi.selected) {
+        val id = editorUi.selected
+        if (creating && id != null && id != before && editorUi.view?.clip(id)?.text != null) { liveId = id; creating = false }
+    }
+    LaunchedEffect(content, look, fontId, motionId, busy) {
+        if (busy != null) return@LaunchedEffect
+        delay(if (liveId == null) 600 else 220)
+        push()
+    }
+
     fun save() {
-        if (content.isNotBlank()) {
-            val font = JeilFonts.byId(fontId)
-            val file = font?.let { files[it.id] }
-            val motion = motionId?.let { TextLooks.motion(it) }
-            model.saveStyledText(existing?.id, content.trim(), look, file?.let { font.family to it.absolutePath }, motion?.let { it.json ?: JSONObject() })
-        }
+        push()
         onClose()
     }
 
