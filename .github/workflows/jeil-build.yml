@@ -1,0 +1,12 @@
+name: JEIL Cut build
+on:
+  workflow_dispatch:
+jobs:
+  desktop:
+    uses: ./.github/workflows/build-app.yml
+    secrets: inherit
+  android:
+    uses: ./.github/workflows/mobile.yml
+    with:
+      sign: false
+    secrets: inherit

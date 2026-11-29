@@ -1,0 +1,25 @@
+name: JEIL Cut rebrand
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  rebrand:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename, Korean default, icons
+        run: |
+          pip install --quiet pillow
+          curl -sSfL -o /tmp/logo.png "https://d8j0ntlcm91z4.cloudfront.net/user_3Jgm80B8xqK4HW6lpKRLQK1q86E/hf_20261129_010401_ee635173-33e5-4934-9644-86d0ec175682.png"
+          python3 scripts/jeil-rebrand.py
+          git config user.name "JEIL Video Vision"
+          git config user.email "support@jmv.kr"
+          git add -A
+          git commit -m "JEIL Cut: name, links, Korean default, update repo, icons (based on Concat, AGPL-3.0)"
+          git push
+      - name: Start the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run jeil-build.yml -R "${{ github.repository }}" --ref main
