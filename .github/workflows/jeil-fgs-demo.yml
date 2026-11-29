@@ -25,7 +25,7 @@ jobs:
         run: gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -n smoke-apk-android-x86_64 -D apk && ls -l apk
       - name: A 20 second test clip
         run: |
-          sudo apt-get install -y -qq ffmpeg >/dev/null
+          sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq ffmpeg >/dev/null
           ffmpeg -loglevel error -f lavfi -i "testsrc2=size=1080x1920:rate=30:duration=20" \
             -f lavfi -i "sine=frequency=440:duration=20" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest clip.mp4
           ls -l clip.mp4
