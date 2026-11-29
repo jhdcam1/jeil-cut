@@ -128,11 +128,11 @@ fun AiSheet(ai: AiViewModel, editor: EditorViewModel, onDismiss: () -> Unit) {
             }
 
             if (settings || (!state.thinking && !AiSettings.ready(context, state.engine))) {
-                Column(Modifier.fillMaxWidth().heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
+                Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     AiSettingsBody(state, ai, packs, shopNote, onBuy = { p -> context.activity()?.let { shop.buy(it, p) } })
                 }
             } else {
-                LazyColumn(Modifier.fillMaxWidth().heightIn(min = 100.dp, max = 300.dp), state = list, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 80.dp), state = list, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     if (state.lines.isEmpty()) item {
                         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             PanelLabel(tr("Say what you want. The AI edits, sets the music and the export for you."))
