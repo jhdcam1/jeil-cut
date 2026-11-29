@@ -61,7 +61,10 @@ fun <T> ChoiceChips(options: List<T>, selected: T, label: (T) -> String, onSelec
  */
 @Composable
 fun ModelFacts(model: ModelInfo) {
-    model.blurb.ifBlank { null }?.let { Text(it, color = Palette.muted, fontSize = 11.sp) }
+    if (java.util.Locale.getDefault().language == "ko" && model.label.contains("Multilingual")) {
+        Text(if (model.label.startsWith("Base")) "추천 · 한국어 자막 가능" else "한국어 자막 가능", color = Palette.accent, fontSize = 11.sp)
+    }
+    model.blurb.ifBlank { null }?.let { Text(tr(it), color = Palette.muted, fontSize = 11.sp) }
     Text(sizeLabel(model.sizeBytes).replaceFirstChar { it.uppercase() }, color = Palette.muted, fontSize = 11.sp)
     if (model.englishOnly) Text(tr("English only"), color = Palette.muted, fontSize = 11.sp)
 }
@@ -88,7 +91,7 @@ fun ModelPicker(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(model.label, color = Palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(tr(model.label), color = Palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         ModelFacts(model)
                     }
                     Spacer(Modifier.width(8.dp))

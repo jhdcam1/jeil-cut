@@ -184,7 +184,10 @@ fun CaptionsSheet(captions: CaptionsViewModel, editor: EditorViewModel, preferCl
     val view = editorUi.view
     val sound: List<Clip> = view?.clips?.filter { it.kind.hasSound } ?: emptyList()
 
-    LaunchedEffect(Unit) { store.refresh() }
+    LaunchedEffect(Unit) {
+        store.refresh()
+        if (ui.language == null && java.util.Locale.getDefault().language == "ko") captions.chooseLanguage("ko")
+    }
     LaunchedEffect(preferClip, sound.size) {
         val wanted = preferClip?.takeIf { id -> sound.any { it.id == id } } ?: ui.clipId?.takeIf { id -> sound.any { it.id == id } }
         (wanted ?: sound.firstOrNull()?.id)?.let(captions::chooseClip)
@@ -202,8 +205,9 @@ fun CaptionsSheet(captions: CaptionsViewModel, editor: EditorViewModel, preferCl
         ) {
             ui.error?.let { Text(it, color = ConcatColors.warn, fontSize = 12.sp) }
             when (ui.step) {
-                CaptionsStep.Setup -> Column(
-                    Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                CaptionsStep.Setup -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (sound.isEmpty()) {
@@ -228,9 +232,12 @@ fun CaptionsSheet(captions: CaptionsViewModel, editor: EditorViewModel, preferCl
                     ChoiceChips(listOf("top", "middle", "bottom"), ui.placement, { it.replaceFirstChar(Char::uppercase) }, captions::choosePlacement)
                     SectionLabel(tr("Size"))
                     ChoiceChips(listOf("small", "medium", "large"), ui.size, { it.replaceFirstChar(Char::uppercase) }, captions::chooseSize)
+                }
+                    val ready = models.info.transcribers.any { it.id == ui.model && it.downloaded }
+                    if (!ready) SectionLabel(tr("Download a speech model above, then tap it to choose it."))
                     Button(
                         onClick = captions::transcribe,
-                        enabled = ui.clipId != null && models.info.transcribers.any { it.id == ui.model && it.downloaded },
+                        enabled = ui.clipId != null && ready,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(tr("Transcribe")) }
                 }

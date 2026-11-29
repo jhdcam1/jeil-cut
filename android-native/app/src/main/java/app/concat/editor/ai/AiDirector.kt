@@ -236,8 +236,14 @@ Actions (each an object with "op"):
 - {"op":"transform","clip":"c5","scale":1.2,"x":0.0,"y":-0.3,"rotation":0}  (x,y fractions of the frame, + is right/down)
 - {"op":"effect","clip":"c1","id":"<package id>"}  add an effect/filter/sound effect from CATALOGUE; {"op":"clear_effects","clip":"c1"}
 - {"op":"transition","id":"<transition package id>","time":5.0,"duration":1.0}  (put on a cut between two clips)
-- {"op":"text","content":"Hello","time":0.0,"duration":3.0,"size":64,"color":"#FFFFFF","bold":true}  new title
-- {"op":"text_edit","clip":"c6","content":"New words","size":72,"color":"#FFD400"}
+- {"op":"text","content":"Hello","time":0.0,"duration":3.0,"preset":"variety-yellow","font":"jua","motion":"pop","size":70,"color":"#FFFFFF","outline":"#000000","box":"#000000AA","bold":true}
+  new title; every field but content optional. size is 30-200 (70 = normal). A preset sets font, colours, outline, box and motion at once.
+- {"op":"text_edit","clip":"c6","content":"New words","preset":"news-lower","font":"nanumgothic-xb","motion":"slide-left","size":80,"color":"#FFD400"}
+- {"op":"motion","clip":"c6","motion":"bounce"}  how any clip (text, sticker, picture) comes on/goes off/moves
+  Title presets: ${app.concat.editor.text.TextLooks.ALL.joinToString(", ") { it.id + "=" + it.ko }}
+  Fonts (free Korean): ${app.concat.editor.text.JeilFonts.ALL.joinToString(", ") { it.id + "=" + it.ko }}
+  Motions: ${app.concat.editor.text.TextLooks.MOTIONS.joinToString(", ") { it.id + "=" + it.ko }}
+  For Korean variety-show (예능) captions prefer variety-* presets; news/sports lower thirds use news-*/sports-*.
 - {"op":"aspect","ratio":"9:16"|"16:9"|"1:1"|"4:5"|"4:3"|"21:9"}  {"op":"fps","value":30}
 - {"op":"background","kind":"blur"|"color"|"none","color":"#000000","amount":0.5}
 - {"op":"rename","name":"My vlog"}  {"op":"cover","time":2.0}
@@ -353,16 +359,51 @@ $shelf""".trimIndent()
                     edit(tr("Transition")) { Commands.addTransitionClip(pkg.id, pkg.name, (num("time", editor.ui.value.position) - d / 2).coerceAtLeast(0.0), d) }
                 }
             }
-            "text" -> {
-                val content = a.optString("content").ifBlank { return "! " + tr("Text") }
-                val style = Commands.textStyle(content, num("size", 64.0), a.optString("color").ifBlank { "#FFFFFF" }, fontWeight = if (a.optBoolean("bold", false)) 700.0 else null)
-                edit(tr("Text")) { Commands.addTextClip(num("time", editor.ui.value.position).coerceAtLeast(0.0), style, if (a.has("duration")) num("duration", 3.0) else null) }
+            "text", "text_edit" -> {
+                val target = if (op == "text_edit") clipOf()?.takeIf { it.text != null } ?: return "! " + tr("Text") else null
+                val content = a.optString("content").ifBlank { target?.text?.optString("content") ?: "" }.ifBlank { return "! " + tr("Text") }
+                val preset = app.concat.editor.text.TextLooks.look(a.optString("preset"))
+                val look = JSONObject(target?.text?.toString() ?: "{}").apply {
+                    remove("content")
+                    if (target == null) { put("fontSize", 0.07); put("color", "#FFFFFF"); put("fontWeight", 700); put("fontFamily", app.concat.editor.text.JeilFonts.BASE) }
+                    preset?.style?.let { st -> st.keys().forEach { k -> put(k, st.get(k)) } }
+                    if (a.has("size")) put("fontSize", (num("size", 64.0) / 1000.0).coerceIn(0.02, 0.25))
+                    a.optString("color").takeIf { it.isNotBlank() }?.let { put("color", it) }
+                    if (a.optBoolean("bold", false)) put("fontWeight", 800)
+                    a.optString("outline").takeIf { it.isNotBlank() }?.let { put("strokeColor", it); put("strokeWidth", 0.009) }
+                    a.optString("box").takeIf { it.isNotBlank() }?.let { put("background", it); put("backgroundPaddingX", 0.02); put("backgroundPaddingY", 0.01); put("backgroundRadius", 0.008) }
+                }
+                val font = app.concat.editor.text.JeilFonts.byId(a.optString("font").ifBlank { preset?.font })
+                var fontPair: Pair<String, String>? = null
+                if (font != null) {
+                    look.put("fontFamily", font.family); if (!font.bundled) look.put("fontWeight", font.weight)
+                    if (!font.bundled) {
+                        val file = try { app.concat.editor.text.JeilFonts.ensure(ctx, font) } catch (e: Exception) { null }
+                        if (file != null) fontPair = font.family to file.absolutePath else look.put("fontFamily", app.concat.editor.text.JeilFonts.BASE)
+                    }
+                }
+                val motion = app.concat.editor.text.TextLooks.motion(a.optString("motion").ifBlank { preset?.motion ?: "" })?.json
+                val style = JSONObject(look.toString()).put("content", content)
+                val pre = listOfNotNull(fontPair?.let { Commands.addFont(it.first, it.second) })
+                val label = (preset?.let { if (Locale.getDefault().language == "ko") it.ko else it.en } ?: tr("Text"))
+                val err = editor.aiEdit(label) { api, path, v ->
+                    if (target != null) {
+                        api.apply(path, Commands.batch(pre + Commands.updateClip(target.id, JSONObject().put("text", style)) +
+                            listOfNotNull(motion?.let { Commands.updateClip(target.id, JSONObject().put("motion", it)) })))
+                    } else {
+                        val start = num("time", editor.ui.value.position).coerceIn(0.0, v.duration.coerceAtLeast(0.0))
+                        var next = api.apply(path, Commands.batch(pre + Commands.addTextClip(start, style, if (a.has("duration")) num("duration", 3.0) else null)))
+                        val id = next.createdId
+                        if (id != null && motion != null) next = api.apply(path, Commands.updateClip(id, JSONObject().put("motion", motion)))
+                        next
+                    }
+                }
+                if (err == null) "✓ $label" + (font?.let { " · " + if (Locale.getDefault().language == "ko") it.ko else it.en } ?: "") else "! $label: $err"
             }
-            "text_edit" -> clipOf()?.takeIf { it.text != null }?.let { c ->
-                val base = c.text
-                val content = a.optString("content").ifBlank { base?.optString("content") ?: "" }
-                edit(tr("Text")) { Commands.updateClip(c.id, JSONObject().put("text", Commands.textStyle(content, num("size", base?.optDouble("fontSize", 64.0) ?: 64.0), a.optString("color").ifBlank { base?.optString("color") ?: "#FFFFFF" }, base))) }
-            } ?: "! " + tr("Text")
+            "motion" -> clipOf()?.let { c ->
+                val mo = app.concat.editor.text.TextLooks.motion(a.optString("motion"))
+                if (mo == null) "! " + tr("Animation") else edit(tr("Animation")) { Commands.updateClip(c.id, JSONObject().put("motion", mo.json ?: JSONObject.NULL)) }
+            } ?: "! " + tr("Animation")
             "aspect" -> {
                 val parts = a.optString("ratio").split(":", "/", "x").mapNotNull { it.trim().toDoubleOrNull() }
                 if (parts.size != 2 || parts[0] <= 0 || parts[1] <= 0) "! " + tr("Aspect") else {

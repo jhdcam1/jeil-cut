@@ -374,6 +374,9 @@ object Commands {
     fun setChain(clipId: String, field: String, chain: List<JSONObject>) =
         updateClip(clipId, JSONObject().put(field, JSONArray().apply { chain.forEach { put(it) } }))
 
+    /** A font file the project's titles can name by [family]; adding the same file twice is a no-op. */
+    fun addFont(family: String, path: String) = op("addFont").put("family", family).put("path", path)
+
     fun batch(commands: List<JSONObject>) = op("batch").put("commands", JSONArray().apply { commands.forEach { put(it) } })
 
     /** A title's style: the document's `TextStyle`; fields left out take its defaults. */

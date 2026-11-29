@@ -188,7 +188,7 @@ fun AiSheet(ai: AiViewModel, editor: EditorViewModel, onDismiss: () -> Unit) {
 private val SUGGESTIONS = listOf(
     "Cut the video on every bar of the music, lower the video sound and fade the music.",
     "Make it a 9:16 short and export 1080p 60fps HEVC at 12 Mbps.",
-    "Put the title 'Travel vlog' at the start, big and white, for 3 seconds.",
+    "Put a yellow variety-show caption 'Travel vlog' at the start for 3 seconds, popping in.",
     "Make the selected clip twice as fast and add a warm filter.",
     "Set the export to 4K 30fps, best quality, 10-bit.",
 )

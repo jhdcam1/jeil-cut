@@ -805,6 +805,43 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
         }
     }
 
+    // -- JEIL Cut: styled titles (presets, fonts, motion) --
+
+    fun note(message: String) = say(message)
+
+    /**
+     * A title's words and whole look at once: [look] is the TextStyle
+     * without the words, [font] a font file to add to the project first
+     * (family to path), [motion] the clip's in/out/loop (an empty object
+     * takes it off; null leaves it). A caption keeps its lane's shared look.
+     */
+    fun saveStyledText(clipId: String?, content: String, look: JSONObject, font: Pair<String, String>?, motion: JSONObject?) {
+        if (content.isBlank()) return
+        val existing = _ui.value.view?.clip(clipId)
+        val lane = existing?.let { clip -> _ui.value.view?.tracks?.firstOrNull { it.id == clip.trackId } }
+        val captions = lane?.captions
+        fun merged(base: JSONObject?, extra: JSONObject) = JSONObject(base?.toString() ?: "{}").apply { extra.keys().forEach { put(it, extra.get(it)) } }
+        val style = merged(look, JSONObject().put("content", content))
+        val pre = listOfNotNull(font?.let { Commands.addFont(it.first, it.second) })
+        change(tr("Text")) {
+            if (existing != null && lane != null && captions != null) {
+                val words = Commands.updateClip(existing.id, JSONObject().put("text", merged(existing.text, style)))
+                val laneLook = JSONObject(captions.toString()).put("style", merged(captions.optJSONObject("style"), look))
+                apply(Commands.batch(pre + words + Commands.setCaptionLook(lane.id, laneLook)))
+            } else if (existing != null) {
+                val cmds = pre + Commands.updateClip(existing.id, JSONObject().put("text", merged(existing.text, style))) +
+                    listOfNotNull(motion?.let { Commands.updateClip(existing.id, JSONObject().put("motion", if (it.length() == 0) JSONObject.NULL else it)) })
+                apply(Commands.batch(cmds))
+            } else {
+                var view = apply(Commands.batch(pre + Commands.addTextClip(_ui.value.position, style)))
+                val created = view.createdId
+                if (created != null && motion != null && motion.length() > 0) view = apply(Commands.updateClip(created, JSONObject().put("motion", motion)))
+                created?.let { id -> _ui.update { it.copy(selected = id) } }
+                view
+            }
+        }
+    }
+
     // -- JEIL Cut: the AI edit assistant --
 
     /**
