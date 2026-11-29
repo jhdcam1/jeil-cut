@@ -27,7 +27,7 @@ val abis: List<String> = (findProperty("abis") as String? ?: "arm64-v8a").split(
 
 android {
     namespace = "app.concat.editor"
-    compileSdk = 35
+    compileSdk = 36
     // The NDK the engine is built with; AGP strips the .so's symbols with it.
     ndkVersion = "28.2.13676358"
 
@@ -35,8 +35,9 @@ android {
         // The shipping app's id: this replaces the Slint app on the phone.
         applicationId = "kr.jmv.jeilcut"
         minSdk = 26
-        targetSdk = 35
-        versionCode = concatVersionCode
+        targetSdk = 36
+        // JEIL Cut: one extra digit for our own rebuilds of the same upstream version (gradle.properties jeilRev)
+        versionCode = concatVersionCode * 10 + (findProperty("jeilRev") as String? ?: "0").toInt()
         versionName = concatVersion
         ndk { abiFilters += abis }
         buildConfigField("boolean", "ENGINE_BINDINGS", hasEngineBindings.toString())
