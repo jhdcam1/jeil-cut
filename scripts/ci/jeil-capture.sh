@@ -44,9 +44,7 @@ tapt "박자 찾기" 1
 for i in $(seq 1 60); do dump /tmp/t.xml; grep -q "BPM" /tmp/t.xml && break; sleep 2; done
 shot 24-beats 2
 tapt "자르기 (" 4; shot 25-cut 3
-A shell input keyevent KEYCODE_BACK; sleep 2
-A shell input keyevent KEYCODE_BACK; sleep 2
-tool "AI 편집"; shot 40-ai 4
+A shell input keyevent KEYCODE_BACK; sleep 3`ntool "AI 편집"; shot 40-ai 4
 tapt "음악 마디마다" 2
 for i in $(seq 1 60); do dump /tmp/t.xml; grep -q "AI가 작업 중" /tmp/t.xml || break; sleep 2; done
 shot 41-ai-done 3
@@ -57,9 +55,7 @@ tapt "AI 설정" 2; shot 43-ai-settings 2
 tapt "내 ChatGPT 계정" 2; shot 44-ai-chatgpt 2
 tapt "내 Claude API 키" 2; shot 45-ai-claude 2
 tapt "제일 AI (크레딧)" 2
-A shell input keyevent KEYCODE_BACK; sleep 2
-A shell input keyevent KEYCODE_BACK; sleep 2
-shot 46-after-ai 2
+A shell input keyevent KEYCODE_BACK; sleep 3`nshot 46-after-ai 2
 tapt "내보내기" 3 || tapt "Export" 3; shot 30-export 2
 tapt "비트레이트 지정" 2; shot 31-bitrate 2
 A shell input swipe 540 2000 540 1400 300; sleep 1
