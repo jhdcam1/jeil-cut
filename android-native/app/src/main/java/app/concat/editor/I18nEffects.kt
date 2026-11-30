@@ -282,5 +282,18 @@ internal val KO_EFFECTS: Map<String, String> by lazy {
     "Zoom Blur" to "줌 블러",
     "Zoom Pulse" to "줌 펄스",
     "Zoom Punch" to "줌 펀치",
+    // 2026-11-30 upstream: CRT, Scan Lines, Displace
+    "CRT" to "브라운관",
+    "Scan Lines" to "주사선",
+    "Displace" to "일렁임",
+    "Curve" to "곡률",
+    "Mask" to "RGB 무늬",
+    "Count" to "개수",
+    "Thickness" to "두께",
+    "Roll" to "흐름",
+    "Interlace" to "인터레이스",
+    "Heat Haze" to "아지랑이",
+    "Turbulence" to "난류",
+    "Wave" to "파도",
     )
 }
