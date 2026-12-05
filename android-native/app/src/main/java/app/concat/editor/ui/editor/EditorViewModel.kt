@@ -430,7 +430,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
         val clip = selectedClip() ?: return
         if (uri == null) return
         change(tr("Replace")) {
-            val file = withContext(Dispatchers.IO) { copyIn(uri) }
+            val file = copyInVideo(uri)
             api.clipsReplace(path, clip.id, file.absolutePath)
         }
     }
@@ -672,7 +672,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             var view: ProjectView? = null
             val ids = mutableListOf<String>()
             for (uri in uris) {
-                val file = withContext(Dispatchers.IO) { copyIn(uri) }
+                val file = copyInVideo(uri)
                 val after = api.import(path, file.absolutePath)
                 view = after
                 val id = after.createdId ?: after.media.firstOrNull { it.path == file.absolutePath || File(it.path).name == file.name }?.id
@@ -693,7 +693,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
         change(tr("Overlay")) {
             var view: ProjectView? = null
             for (uri in uris) {
-                val file = withContext(Dispatchers.IO) { copyIn(uri) }
+                val file = copyInVideo(uri)
                 val after = api.import(path, file.absolutePath)
                 val id = after.createdId ?: after.media.firstOrNull { it.path == file.absolutePath || File(it.path).name == file.name }?.id
                     ?: continue
@@ -704,6 +704,28 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             }
             view
         }
+    }
+
+    /**
+     * [copyIn], then a phone HDR video (10-bit HLG/PQ) swapped for an SDR copy
+     * the engine shows in true colour (JEIL Cut; see HdrToSdr).
+     */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private suspend fun copyInVideo(uri: Uri): File {
+        val file = withContext(Dispatchers.IO) { copyIn(uri) }
+        val hdr = withContext(Dispatchers.IO) { app.concat.editor.media.HdrToSdr.needs(file) }
+        if (!hdr) return file
+        say(tr("Converting the HDR video for editing…"))
+        val sdr = app.concat.editor.media.HdrToSdr.convert(getApplication<Application>(), file) { percent ->
+            say(tr("Converting the HDR video for editing…") + " $percent%")
+        }
+        if (sdr == null) {
+            say(tr("This HDR video could not be converted; its colours may look wrong."))
+            return file
+        }
+        withContext(Dispatchers.IO) { file.delete() }
+        say(tr("HDR video converted for editing."))
+        return sdr
     }
 
     private fun copyIn(uri: Uri): File {

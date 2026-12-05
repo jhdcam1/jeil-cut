@@ -104,6 +104,10 @@ dependencies {
     implementation("com.google.android.ump:user-messaging-platform:3.1.0")
     // 제일 크레딧(AI 편집 도우미) 구글 플레이 결제.
     implementation("com.android.billingclient:billing-ktx:7.1.1")
+    // JEIL Cut: phone HDR video tone-mapped to SDR on import
+    implementation("androidx.media3:media3-transformer:1.5.1")
+    implementation("androidx.media3:media3-effect:1.5.1")
+    implementation("androidx.media3:media3-common:1.5.1")
 }
 
 // A release build without the engine would run on the in-memory stand-in,
