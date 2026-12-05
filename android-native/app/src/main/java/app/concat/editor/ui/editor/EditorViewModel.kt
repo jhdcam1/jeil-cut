@@ -29,6 +29,7 @@ import app.concat.editor.engine.PreviewBridge
 import app.concat.editor.export.ExportPreset
 import java.io.File
 import java.io.IOException
+import app.concat.editor.media.HdrToSdr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -713,10 +714,10 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private suspend fun copyInVideo(uri: Uri): File {
         val file = withContext(Dispatchers.IO) { copyIn(uri) }
-        val hdr = withContext(Dispatchers.IO) { app.concat.editor.media.HdrToSdr.needs(file) }
+        val hdr = withContext(Dispatchers.IO) { HdrToSdr.needs(file) }
         if (!hdr) return file
         say(tr("Converting the HDR video for editing…"))
-        val sdr = app.concat.editor.media.HdrToSdr.convert(getApplication<Application>(), file) { percent ->
+        val sdr = HdrToSdr.convert(getApplication<Application>(), file) { percent ->
             say(tr("Converting the HDR video for editing…") + " $percent%")
         }
         if (sdr == null) {
