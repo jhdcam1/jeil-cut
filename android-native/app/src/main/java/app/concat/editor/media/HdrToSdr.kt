@@ -65,16 +65,20 @@ object HdrToSdr {
 
     private const val MAX_SHORT_SIDE = 1080
 
-    /** The video's shorter side in pixels, or 0 when it cannot be read. */
-    private fun shortSide(file: File): Int {
+    /** The video's size as shown (rotation applied), or 0x0 when it cannot be read. */
+    private fun shownSize(file: File): Pair<Int, Int> {
         val extractor = MediaExtractor()
         return try {
             extractor.setDataSource(file.absolutePath)
-            (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
+            val format = (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
                 .firstOrNull { (it.getString(MediaFormat.KEY_MIME) ?: "").startsWith("video/") }
-                ?.let { minOf(it.getInteger(MediaFormat.KEY_WIDTH), it.getInteger(MediaFormat.KEY_HEIGHT)) } ?: 0
+                ?: return 0 to 0
+            val w = format.getInteger(MediaFormat.KEY_WIDTH)
+            val h = format.getInteger(MediaFormat.KEY_HEIGHT)
+            val turn = if (format.containsKey(MediaFormat.KEY_ROTATION)) format.getInteger(MediaFormat.KEY_ROTATION) else 0
+            if (turn == 90 || turn == 270) h to w else w to h
         } catch (error: Exception) {
-            0
+            0 to 0
         } finally {
             extractor.release()
         }
@@ -122,8 +126,15 @@ object HdrToSdr {
                 // 4K60 copies stutter in the live preview: made no bigger
                 // than 1080p (short side), which every phone plays smoothly.
                 val builder = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(source)))
-                if (shortSide(source) > MAX_SHORT_SIDE) {
-                    builder.setEffects(Effects(emptyList(), listOf(Presentation.createForShortSide(MAX_SHORT_SIDE))))
+                val (shownW, shownH) = shownSize(source)
+                val short = minOf(shownW, shownH)
+                if (short > MAX_SHORT_SIDE) {
+                    val scale = MAX_SHORT_SIDE.toDouble() / short
+                    val w = (shownW * scale / 2).toInt() * 2
+                    val h = (shownH * scale / 2).toInt() * 2
+                    builder.setEffects(
+                        Effects(emptyList(), listOf(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT))),
+                    )
                 }
                 val item = builder.build()
                 val composition = Composition.Builder(EditedMediaItemSequence(item))
