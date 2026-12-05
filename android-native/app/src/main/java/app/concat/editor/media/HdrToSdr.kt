@@ -9,6 +9,8 @@ import android.os.Looper
 import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.Presentation
+import androidx.media3.transformer.Effects
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -61,6 +63,23 @@ object HdrToSdr {
         }
     }
 
+    private const val MAX_SHORT_SIDE = 1080
+
+    /** The video's shorter side in pixels, or 0 when it cannot be read. */
+    private fun shortSide(file: File): Int {
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(file.absolutePath)
+            (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
+                .firstOrNull { (it.getString(MediaFormat.KEY_MIME) ?: "").startsWith("video/") }
+                ?.let { minOf(it.getInteger(MediaFormat.KEY_WIDTH), it.getInteger(MediaFormat.KEY_HEIGHT)) } ?: 0
+        } catch (error: Exception) {
+            0
+        } finally {
+            extractor.release()
+        }
+    }
+
     // HEVCProfileMain10, Main10HDR10, Main10HDR10Plus
     private val TEN_BIT_HEVC = setOf(0x2, 0x1000, 0x2000)
 
@@ -100,7 +119,13 @@ object HdrToSdr {
                         }
                     })
                     .build()
-                val item = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(source))).build()
+                // 4K60 copies stutter in the live preview: made no bigger
+                // than 1080p (short side), which every phone plays smoothly.
+                val builder = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(source)))
+                if (shortSide(source) > MAX_SHORT_SIDE) {
+                    builder.setEffects(Effects(emptyList(), listOf(Presentation.createForShortSide(MAX_SHORT_SIDE))))
+                }
+                val item = builder.build()
                 val composition = Composition.Builder(EditedMediaItemSequence(item))
                     .setHdrMode(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL)
                     .build()
