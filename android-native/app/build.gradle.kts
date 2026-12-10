@@ -23,6 +23,8 @@ val concatVersionCode: Int = concatVersion.substringBefore('-').split('.').map {
 
 // The ABIs to package: the phones' arm64 unless told otherwise
 // (-Pabis=arm64-v8a,x86_64 for an emulator on an x86_64 runner).
+// JEIL Cut: which store the APK is for (play | galaxy); picks the billing code and the app id.
+val store: String = findProperty("store") as String? ?: "play"
 val abis: List<String> = (findProperty("abis") as String? ?: "arm64-v8a").split(',').map { it.trim() }
 
 android {
@@ -33,7 +35,11 @@ android {
 
     defaultConfig {
         // The shipping app's id: this replaces the Slint app on the phone.
-        applicationId = "kr.jmv.jeilcut"
+        // JEIL Cut: -Pstore=galaxy builds the Samsung Galaxy Store app (its own id, Samsung IAP)
+        applicationId = if (store == "galaxy") "kr.jmv.jeilcut.galaxy" else "kr.jmv.jeilcut"
+        buildConfigField("String", "STORE", "\"$store\"")
+        manifestPlaceholders["storeBillingPermission"] =
+            if (store == "galaxy") "com.samsung.android.iap.permission.BILLING" else "com.android.vending.BILLING"
         minSdk = 26
         targetSdk = 36
         // JEIL Cut: one extra digit for our own rebuilds of the same upstream version (gradle.properties jeilRev)
@@ -68,6 +74,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    sourceSets["main"].java.srcDir(if (store == "galaxy") "src/galaxy/java" else "src/play/java")
     buildFeatures {
         compose = true
         buildConfig = true
@@ -103,7 +110,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-ads:23.6.0")
     implementation("com.google.android.ump:user-messaging-platform:3.1.0")
     // 제일 크레딧(AI 편집 도우미) 구글 플레이 결제.
-    implementation("com.android.billingclient:billing-ktx:7.1.1")
+    if (store == "galaxy") implementation("com.samsung.developer:iap:6.5.2")
+    else implementation("com.android.billingclient:billing-ktx:7.1.1")
     // JEIL Cut: phone HDR video tone-mapped to SDR on import
     implementation("androidx.media3:media3-transformer:1.5.1")
     implementation("androidx.media3:media3-effect:1.5.1")

@@ -1,9 +1,16 @@
 name: JEIL Cut build
 on:
   workflow_dispatch:
+    inputs:
+      store:
+        description: play (Google Play) or galaxy (Samsung Galaxy Store)
+        type: choice
+        options: [play, galaxy]
+        default: play
 jobs:
   android:
     uses: ./.github/workflows/mobile.yml
     with:
       sign: true
+      store: ${{ inputs.store || 'play' }}
     secrets: inherit

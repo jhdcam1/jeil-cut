@@ -46,6 +46,10 @@ name: Build for phones
 on:
   workflow_call:
     inputs:
+      store:
+        description: JEIL Cut store build (play or galaxy)
+        type: string
+        default: play
       ref:
         description: The ref to build, when it is not the one this runs on
         type: string
@@ -233,9 +237,9 @@ jobs:
           {
             android-native/build-rust.sh release ${{ matrix.target }}
             cd android-native
-            ./gradlew --no-daemon assembleRelease -Pabis=${{ matrix.android_abi }} ${{ !matrix.ship && '-Psmoke=true' || '' }} $ADS
+            ./gradlew --no-daemon assembleRelease -Pstore=${{ inputs.store || 'play' }} -Pabis=${{ matrix.android_abi }} ${{ !matrix.ship && '-Psmoke=true' || '' }} $ADS
             if [ "${{ matrix.ship }}" = "true" ]; then
-              ./gradlew --no-daemon bundleRelease -Pabis=${{ matrix.android_abi }} $ADS
+              ./gradlew --no-daemon bundleRelease -Pstore=${{ inputs.store || 'play' }} -Pabis=${{ matrix.android_abi }} $ADS
             fi
           } 2>&1 | tee src/build.log
           ls -l "$APK"

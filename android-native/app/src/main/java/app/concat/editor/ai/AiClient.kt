@@ -61,9 +61,9 @@ object AiClient {
         reply.optString("text")
     }
 
-    /** Server-confirmed credits for a Play purchase. */
+    /** Server-confirmed credits for a store purchase (Google Play token or Samsung purchase id). */
     suspend fun confirmPurchase(context: Context, product: String, token: String): JSONObject = withContext(Dispatchers.IO) {
-        val reply = http("$SERVER/api/purchase", JSONObject().put("product", product).put("token", token), jeilHeaders(context))
+        val reply = http("$SERVER/api/purchase", JSONObject().put("product", product).put("token", token).put("store", BuildConfig.STORE), jeilHeaders(context))
         AiSettings.setCredits(context, reply.optInt("credits", 0))
         reply
     }

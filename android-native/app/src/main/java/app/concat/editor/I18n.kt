@@ -354,6 +354,9 @@ private val KO: Map<String, String> by lazy {
     "Same as project" to "프로젝트와 같게",
     "this phone has no" to "이 휴대폰에 없음:",
     "Export started" to "내보내기 시작",
+    "Samsung checkout is not available on this phone." to "이 휴대폰에서는 삼성 결제를 쓸 수 없습니다.",
+    "Payment error" to "결제 오류",
+    "Samsung checkout did not open." to "삼성 결제 창이 열리지 않았습니다.",
     "Credits added." to "크레딧이 충전됐어요.",
     "The purchase could not be confirmed yet. It will be counted next time." to "결제 확인이 아직 안 됐어요. 다음에 자동으로 반영됩니다.",
     "Cut the video on every bar of the music, lower the video sound and fade the music." to "음악 마디마다 영상을 자르고, 영상 소리는 줄이고, 음악은 페이드 해줘",
@@ -364,5 +367,41 @@ private val KO: Map<String, String> by lazy {
     )
 }
 
-fun tr(en: String): String =
-    if (Locale.getDefault().language == "ko") KO[en] ?: KO_EFFECTS[en] ?: en else en
+/**
+ * JEIL Cut, worldwide: the phone's language picks a table shipped in the APK
+ * (src/main/resources/i18n/<lang>.json, English keys); Korean stays in code.
+ */
+private object Lang {
+    @Volatile private var loaded: Pair<String, Map<String, String>>? = null
+
+    fun code(): String {
+        val l = Locale.getDefault()
+        return when (l.language) {
+            "zh" -> if (l.country in setOf("TW", "HK", "MO") || l.script == "Hant") "zhtw" else "zh"
+            "in" -> "id"
+            else -> l.language
+        }
+    }
+
+    fun table(code: String): Map<String, String> {
+        loaded?.let { if (it.first == code) return it.second }
+        val map = runCatching {
+            val text = Lang::class.java.classLoader!!.getResourceAsStream("i18n/$code.json")?.use { it.readBytes().toString(Charsets.UTF_8) }
+            if (text == null) emptyMap() else {
+                val json = org.json.JSONObject(text)
+                json.keys().asSequence().associateWith { json.getString(it) }
+            }
+        }.getOrDefault(emptyMap())
+        loaded = code to map
+        return map
+    }
+}
+
+fun tr(en: String): String {
+    val code = Lang.code()
+    return when (code) {
+        "ko" -> KO[en] ?: KO_EFFECTS[en] ?: en
+        "en" -> en
+        else -> Lang.table(code)[en] ?: en
+    }
+}
